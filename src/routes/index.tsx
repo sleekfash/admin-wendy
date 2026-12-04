@@ -71,21 +71,19 @@ function Index() {
 
   return (
     <>
-      <section className="relative isolate overflow-hidden bg-[#201619] text-white">
-        <img
-          src="/brand/wendys-floral-hero.webp"
-          alt="Three-tier ivory celebration cake with pink and white flowers"
-          width={828}
-          height={1100}
-          fetchPriority="high"
-          className="absolute inset-0 -z-20 h-full w-full object-cover object-[48%_40%] brightness-125 md:left-auto md:w-[68%] md:object-[50%_46%]"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,transparent_20%,rgba(32,22,25,0.4)_42%,#201619_75%)] md:bg-[linear-gradient(90deg,#201619_19%,#201619_31%,rgba(32,22,25,0.86)_43%,transparent_69%)]"
-        />
-        <div className="mx-auto flex min-h-[720px] max-w-[1200px] items-end px-5 pb-12 pt-[22rem] md:min-h-[680px] md:items-center md:py-20 xl:min-h-[760px]">
-          <div className="w-full md:max-w-[49%] md:pr-8">
+      <section className="bg-[#201619] text-white">
+        <div className="mx-auto grid max-w-[1200px] items-center md:grid-cols-2">
+          <div className="order-1 flex h-[clamp(280px,90vw,420px)] items-center justify-center bg-[#201619] p-4 md:order-2 md:h-[600px] md:p-6">
+            <img
+              src="/brand/wendys-floral-hero.webp"
+              alt="Three-tier ivory celebration cake with pink and white flowers"
+              width={828}
+              height={1100}
+              fetchPriority="high"
+              className="h-full w-full object-contain object-center"
+            />
+          </div>
+          <div className="order-2 px-5 pb-12 pt-6 md:order-1 md:px-8 md:py-12 lg:pr-12">
             <p className="eyebrow text-[#ffc4d5]">Now booking {BUSINESS.bookingMonth}</p>
             <h1 className="mt-4 text-3xl font-bold leading-[1.12] text-white md:text-[2.625rem]">
               <span className="text-[#ffc4d5]">Custom celebration cakes</span> in Toronto
@@ -108,7 +106,7 @@ function Index() {
                 Customize your cake
               </Link>
             </div>
-            <ul className="mt-10 grid gap-4 border-t border-white/25 pt-6 text-sm text-white/85 sm:grid-cols-3">
+            <ul className="mt-10 grid gap-4 border-t border-white/25 pt-6 text-sm text-white/85 sm:grid-cols-3 md:grid-cols-1 lg:grid-cols-3">
               <li className="flex items-center gap-2">
                 <ShieldCheck className="h-4 w-4 text-[#ffc4d5]" aria-hidden="true" /> Certified Food
                 Handler
