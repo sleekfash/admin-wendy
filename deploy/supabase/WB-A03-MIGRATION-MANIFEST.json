@@ -1,5 +1,5 @@
 {
-  "audited_commit": "7e039d69aafa5aff911f9c7c89d5da430ad499da",
+  "audited_commit": "be8f02dc55779df76546cad3077870c875d0bb81",
   "policy": "Manual SQL inventory. Select prerequisites from verified target state. Full IDs are authoritative. Do not execute the complete seed on an existing database. Administration and storage scripts require their documented platform prerequisites.",
   "migrations": [
     {
@@ -110,6 +110,26 @@
         "10-approved-cake-price-reconciliation"
       ],
       "target_application_status": "UNKNOWN"
+    },
+    {
+      "id": "12-cake-design-listings",
+      "path": "deploy/supabase/12-cake-design-listings.sql",
+      "sha256": "12018df7ebda1ce3bbe3e8a8468faaa3484f11959b2ab508e8a0792171279fa2",
+      "depends_on": [
+        "02-data",
+        "09-custom-cake-size-pricing"
+      ],
+      "target_application_status": "APPLIED_TO_STAGING_PROJECT_zwvyzfsfvfffvcfrumfa"
+    },
+    {
+      "id": "13-bank-transfer-payment-link-expiry",
+      "path": "deploy/supabase/13-bank-transfer-payment-link-expiry.sql",
+      "sha256": "a082fc300bf6ff6d7669cba2fe12a8ccfe8030484429c237c45133d8de49099e",
+      "depends_on": [
+        "01-schema",
+        "10-transfer-receipt-storage"
+      ],
+      "target_application_status": "APPLIED_TO_STAGING_PROJECT_zwvyzfsfvfffvcfrumfa"
     }
   ]
 }
