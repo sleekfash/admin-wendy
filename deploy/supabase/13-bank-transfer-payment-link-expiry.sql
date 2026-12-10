@@ -40,4 +40,26 @@ CREATE INDEX IF NOT EXISTS orders_unpaid_transfer_link_expiry_idx
   ON public.orders (payment_link_expires_at)
   WHERE checkout_method = 'bank_transfer' AND payment_status = 'not_paid';
 
+-- Payment must be verified before an order can become confirmed.
+CREATE OR REPLACE FUNCTION public.require_paid_before_order_confirmation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF NEW.status = 'confirmed'
+     AND OLD.status IS DISTINCT FROM NEW.status
+     AND NEW.payment_status <> 'paid' THEN
+    RAISE EXCEPTION 'Order payment must be verified before confirmation';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+DROP TRIGGER IF EXISTS orders_require_paid_before_confirmation ON public.orders;
+CREATE TRIGGER orders_require_paid_before_confirmation
+BEFORE UPDATE OF status ON public.orders
+FOR EACH ROW
+EXECUTE FUNCTION public.require_paid_before_order_confirmation();
+
 COMMIT;
