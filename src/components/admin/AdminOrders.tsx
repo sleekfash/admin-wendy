@@ -226,7 +226,9 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                 const statusMoves =
                   stripeManaged && o.payment_status === "pending"
                     ? []
-                    : nextOrderStatuses(o.status);
+                    : nextOrderStatuses(o.status).filter(
+                        (status) => status !== "confirmed" || o.payment_status === "paid",
+                      );
                 const paymentMoves: PaymentStatus[] = stripeManaged
                   ? []
                   : nextPaymentStatuses(o.payment_status);
@@ -304,7 +306,9 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                             </SelectItem>
                             {paymentMoves.map((s) => (
                               <SelectItem key={s} value={s}>
-                                {statusLabel(s)}
+                                {s === "not_paid" && o.payment_status === "pending_verification"
+                                  ? "Reject receipt & request replacement"
+                                  : statusLabel(s)}
                               </SelectItem>
                             ))}
                           </SelectContent>
