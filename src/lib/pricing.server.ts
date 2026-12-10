@@ -108,6 +108,16 @@ function publicPricingDb(): SupabaseClient<AppDatabase> {
   if (!url || !key) throw new PricingError("Pricing is temporarily unavailable. Please try again.");
   return createClient<AppDatabase>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => {
+        const headers = new Headers(init?.headers);
+        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) {
+          headers.delete("Authorization");
+        }
+        headers.set("apikey", key);
+        return fetch(input, { ...init, headers });
+      },
+    },
   });
 }
 
