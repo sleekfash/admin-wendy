@@ -1,4 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
+import { getRequest } from "@tanstack/react-start/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { AppDatabase } from "@/lib/database.types";
@@ -248,6 +249,51 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
       }
     }
     return { ok: true };
+  });
+
+/**
+ * Staff-only recovery path: issue a fresh three-hour payment capability for an
+ * unpaid bank-transfer order after a lost/expired link or a rejected receipt.
+ */
+export const adminRenewTransferPaymentLink = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) => z.object({ id: z.string().uuid() }).parse(data))
+  .handler(async ({ data, context }) => {
+    await assertStaff(context);
+    const db = await admin();
+    const { data: current, error: readError } = await db
+      .from("orders")
+      .select("id, reference, checkout_method, payment_status, status, slip_path")
+      .eq("id", data.id)
+      .single();
+    if (readError || !current) throw new Error("That order no longer exists.");
+    if (current.checkout_method !== "bank_transfer" || current.payment_status !== "not_paid" ||
+        current.status === "cancelled" || current.slip_path) {
+      throw new Error("Only an unpaid bank-transfer order without a submitted receipt can receive a new payment link.");
+    }
+
+    const expiresAt = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
+    const { data: updated, error: updateError } = await db
+      .from("orders")
+      .update({ payment_link_expires_at: expiresAt })
+      .eq("id", data.id)
+      .eq("checkout_method", "bank_transfer")
+      .eq("payment_status", "not_paid")
+      .eq("status", current.status)
+      .is("slip_path", null)
+      .select("id, reference, payment_link_expires_at")
+      .maybeSingle();
+    if (updateError || !updated?.payment_link_expires_at) {
+      throw new Error("The order changed and its payment link could not be renewed. Refresh and try again.");
+    }
+
+    const { issueOrderPaymentAccess } = await import("@/lib/order-access.server");
+    const access = issueOrderPaymentAccess(updated.id, updated.reference, updated.payment_link_expires_at);
+    const origin = new URL(getRequest().url).origin;
+    const url = new URL("/pay-order", origin);
+    url.searchParams.set("reference", updated.reference);
+    url.hash = new URLSearchParams({ access }).toString();
+    return { url: url.toString(), expiresAt: updated.payment_link_expires_at };
   });
 
 /** Full product list, including unavailable and archived items. */
