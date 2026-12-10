@@ -190,15 +190,19 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
 
     const { data: current, error: readError } = await db
       .from("orders")
-      .select("status, payment_status, payment_provider, stripe_session_id")
+      .select("status, payment_status, payment_provider, stripe_session_id, slip_path")
       .eq("id", data.id)
       .single();
     if (readError || !current) throw new Error("That order no longer exists.");
 
-    const patch: { status?: string; payment_status?: string } = {};
+    const patch: { status?: string; payment_status?: string; slip_path?: string | null } = {};
+    const rejectedSlipPath = current.slip_path;
     const stripeManaged =
       current.payment_provider === "stripe" || current.stripe_session_id != null;
     if (data.status && data.status !== current.status) {
+      if (data.status === "confirmed" && current.payment_status !== "paid") {
+        throw new Error("Confirm the required payment before confirming this order.");
+      }
       if (stripeManaged && current.payment_status === "pending") {
         throw new Error(
           "Wait for Stripe to finish or expire this payment before changing the order.",
@@ -219,6 +223,10 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
         );
       }
       patch.payment_status = data.payment_status;
+      if (current.payment_status === "pending_verification" && data.payment_status === "not_paid") {
+        // Returning to not_paid is the explicit "receipt rejected / replacement needed" action.
+        patch.slip_path = null;
+      }
     }
     if (Object.keys(patch).length === 0) return { ok: true };
 
@@ -232,6 +240,13 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!updated) throw new Error("That order changed. Refresh it before trying again.");
+    if (patch.slip_path === null && rejectedSlipPath) {
+      const { error: removeError } = await db.storage.from("payment-slips").remove([rejectedSlipPath]);
+      if (removeError) {
+        // The order is already reset and the old slip remains private; log for later cleanup.
+        console.error("Rejected payment slip cleanup failed", { orderId: data.id });
+      }
+    }
     return { ok: true };
   });
 
