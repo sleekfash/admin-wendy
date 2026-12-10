@@ -14,9 +14,9 @@ function signingKey(): string {
   return key;
 }
 
-export function issueOrderPaymentAccess(id: string, reference: string): string {
+export function issueOrderPaymentAccess(id: string, reference: string, expiresAt: string): string {
   return createHmac("sha256", signingKey())
-    .update(`wendys:bank-transfer:v1:${id}:${reference}`)
+    .update(`wendys:bank-transfer:v2:${id}:${reference}:${expiresAt}`)
     .digest("hex");
 }
 
