@@ -543,7 +543,9 @@ function CheckoutPage() {
                 <TabsContent value="bank_transfer" className="mt-5 space-y-4">
                   <p className="text-sm text-muted-foreground">
                     Submit your order to continue to the secure payment page. The bank account
-                    details and receipt upload are shown only after your order has been saved.
+                    details and receipt upload are shown only after your order has been saved. Your
+                    payment link has a three-hour window, so save it before leaving the page. If it
+                    expires before your payment is submitted, contact Wendy to request a fresh link.
                   </p>
                 </TabsContent>
               </Tabs>
