@@ -176,7 +176,6 @@ export const getTransferPayment = createServerFn({ method: "POST" })
       dueNowCents: order.due_now_cents,
       balanceCents: order.balance_cents,
       slipUploaded: Boolean(order.slip_path),
-      bank: settings,
     };
   });
 
