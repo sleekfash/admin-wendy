@@ -20,7 +20,7 @@ export const placeOrder = createServerFn({ method: "POST" })
 
     // Every price, and the delivery fee, is recalculated server-side from
     // current rows; order + items are written in one database transaction.
-    const { id, reference, cart, lines } = await createPricedOrder(data, {
+    const { id, reference, cart, lines, paymentLinkExpiresAt } = await createPricedOrder(data, {
       checkout_method: data.checkout_method,
       payment_provider: isTransfer ? "bank_transfer" : "whatsapp",
       payment_status: "not_paid",
@@ -37,10 +37,14 @@ export const placeOrder = createServerFn({ method: "POST" })
       slipUploaded: false,
       ...(isTransfer
         ? {
-            paymentAccess: (await import("@/lib/order-access.server")).issueOrderPaymentAccess(
-              id,
-              reference,
-            ),
+            paymentLinkExpiresAt,
+            paymentAccess: paymentLinkExpiresAt
+              ? (await import("@/lib/order-access.server")).issueOrderPaymentAccess(
+                  id,
+                  reference,
+                  paymentLinkExpiresAt,
+                )
+              : null,
           }
         : {}),
       lines: lines.map((l) => ({
@@ -133,25 +137,41 @@ export const getTransferPayment = createServerFn({ method: "POST" })
     const { verifyOrderPaymentAccess } = await import("@/lib/order-access.server");
     const { data: order } = await supabaseAdmin
       .from("orders")
-      .select("id, reference, checkout_method, payment_status, status, total_cents, due_now_cents, balance_cents, slip_path")
+      .select("id, reference, checkout_method, payment_status, status, total_cents, due_now_cents, balance_cents, slip_path, payment_link_expires_at")
       .eq("reference", data.reference)
       .maybeSingle();
     if (!order || order.checkout_method !== "bank_transfer" ||
-        !verifyOrderPaymentAccess(order.id, order.reference, data.access)) {
+        !order.payment_link_expires_at ||
+        !verifyOrderPaymentAccess(order.id, order.reference, data.access, order.payment_link_expires_at)) {
       throw new Error("This payment link is invalid. Please use the link from your order confirmation.");
     }
-    const { data: settings, error } = await supabaseAdmin
-      .from("settings")
-      .select("bank_account_name, bank_account_number, bank_name, bank_note")
-      .limit(1)
-      .maybeSingle();
-    if (error || !settings?.bank_account_number) {
-      throw new Error("Bank transfer details are currently unavailable. Please contact the bakery.");
+    const expired =
+      order.payment_status === "not_paid" &&
+      Date.parse(order.payment_link_expires_at) <= Date.now();
+    let bank: {
+      bank_account_name: string;
+      bank_account_number: string;
+      bank_name: string;
+      bank_note: string | null;
+    } | null = null;
+    if (order.payment_status === "not_paid" && !expired) {
+      const { data: settings, error } = await supabaseAdmin
+        .from("settings")
+        .select("bank_account_name, bank_account_number, bank_name, bank_note")
+        .limit(1)
+        .maybeSingle();
+      if (error || !settings?.bank_account_number) {
+        throw new Error("Bank transfer details are currently unavailable. Please contact the bakery.");
+      }
+      bank = settings;
     }
     return {
       reference: order.reference,
       paymentStatus: order.payment_status,
       cancelled: order.status === "cancelled",
+      expiresAt: order.payment_link_expires_at,
+      expired,
+      bank,
       totalCents: order.total_cents,
       dueNowCents: order.due_now_cents,
       balanceCents: order.balance_cents,
