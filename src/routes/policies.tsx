@@ -74,6 +74,12 @@ function PoliciesPage() {
                       order without payment does not reserve a slot.
                     </li>
                     <li>
+                      A bank-transfer payment link is valid for three hours after it is issued.
+                      Save the private link so you can return to the bank details and receipt-upload
+                      page. If it expires before your receipt is submitted, contact Wendy to request
+                      a fresh three-hour link. Do not place the order again.
+                    </li>
+                    <li>
                       Card payments are confirmed automatically. Bank transfers and WhatsApp orders
                       remain unpaid until Wendy verifies the payment.
                     </li>
