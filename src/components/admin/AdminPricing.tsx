@@ -176,7 +176,7 @@ export function AdminPricing({ productId }: { productId?: string | undefined } =
             </select>
           </label>
           {rule === "deposit" && (isCustomCakeProduct(id)
-            ? <p className="text-sm font-medium">Deposit: 70% (fixed for custom cakes)</p>
+            ? <p className="text-sm font-medium">CAD $70 minimum deposit; full payment is also available at checkout.</p>
             : field("deposit", "Deposit (%)", `${product.deposit_percent ?? 70}%`))}
           {isCustomCakeProduct(id) && (
             <p className="rounded border border-border p-4 text-sm text-muted-foreground">
