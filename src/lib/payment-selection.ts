@@ -30,7 +30,7 @@ export function applyCheckoutPaymentChoice<T extends PaymentLine>(
       isCustomCakeProduct(line.product_id);
 
     const dueNow = customCakeDeposit
-      ? Math.min(line.line_total_cents, CUSTOM_CAKE_MINIMUM_DEPOSIT_CENTS * line.quantity)
+      ? Math.min(line.line_total_cents, CUSTOM_CAKE_MINIMUM_DEPOSIT_CENTS)
       : line.line_total_cents;
 
     return { ...line, line_due_now_cents: dueNow };
