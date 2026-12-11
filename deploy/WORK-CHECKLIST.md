@@ -58,6 +58,10 @@ The original accepted sequence on 17 October was **admin alignment → product i
 
 ## Next pending action
 
+On 11 December 2026, the cake catalogue implementation reconciled the source seed and reusable migration for the nine size/layer prices, 6/12/20 cupcake packs, 70% custom-cake deposits, fixed Etobicoke/GTA delivery zones, archived pastry visibility, dynamic booking month copy, complete policies, and server-validated policy acknowledgement. No live Supabase records or migrations were changed. The exact migration must still receive isolated staging approval and execution before any hosted verification or release.
+
+Audit correction: migration 14 and `02-data.sql` were corrected so the canonical custom-cake product retains `price_cents = 0` and `deposit_percent = 70`; the nine size/layer choices remain authoritative. The product admin server now rejects any attempt to change the canonical cake away from the 70% rule, and the product editor labels this deposit explicitly.
+
 Finish authorised shipping: publish the reconciled Vercel build and update the selected private Sites review while preserving its audience. Verify all twenty newly enabled uploads in the deployed storefront, no listing-card prices, correct product-page pricing and admin metadata/embedded pricing editor. Further image batches are paused. Mobile/browser infrastructure limits must be reported accurately. Do not submit orders or payments as part of release smoke checks.
 
 ## Custom cake ordering review branch

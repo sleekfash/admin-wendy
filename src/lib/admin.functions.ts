@@ -382,6 +382,9 @@ export const adminSaveProduct = createServerFn({ method: "POST" })
       if (data.payment_rule !== "deposit") {
         throw new Error("The custom celebration cake must use a percentage deposit.");
       }
+      if (data.deposit_percent !== 70) {
+        throw new Error("The custom celebration cake must use a fixed 70 percent deposit.");
+      }
       if (!data.category_id || !isCustomCakeCategory(data.category_id)) {
         throw new Error("The custom celebration cake must stay in the Custom cakes collection.");
       }

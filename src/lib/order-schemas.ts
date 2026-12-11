@@ -47,6 +47,9 @@ export const slipSchema = z.object({
 /** Customer and fulfilment details, shared by every checkout method. */
 export const customerFields = {
   customer_name: z.string().trim().min(1).max(100),
+  policies_accepted: z.literal(true, {
+    errorMap: () => ({ message: "Accept the ordering policies before placing your order." }),
+  }),
   email: z.string().trim().email().max(255).optional().or(z.literal("")),
   phone: z.string().trim().min(6).max(40),
   pickup_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a fulfillment date.")

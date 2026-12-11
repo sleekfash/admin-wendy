@@ -136,6 +136,8 @@ function OrderPaymentPage() {
     }
   }
 
+  const bank = payment?.bank ?? null;
+
   return (
     <>
       <PageHeader
@@ -173,16 +175,16 @@ function OrderPaymentPage() {
                   navigator.clipboard.writeText(window.location.href).then(() => toast.success("Private payment link copied")).catch(() => toast.error("Unable to copy the link"));
                 }}>Copy private payment link</button>
               </div>
-              {!payment.cancelled && payment.paymentStatus === "not_paid" && !isExpired && payment.bank && (
+              {!payment.cancelled && payment.paymentStatus === "not_paid" && !isExpired && bank && (
                 <>
                   <div className="rounded-[1.5rem] border border-border bg-secondary p-6 space-y-2">
                     <h2 className="font-display text-xl">Transfer to this account</h2>
-                    <p className="font-semibold">{payment.bank.bank_account_name}</p>
-                    <p>{payment.bank.bank_name}</p>
-                    <p>Account number: <strong>{payment.bank.bank_account_number}</strong></p>
-                    {payment.bank.bank_note && <p className="text-sm text-muted-foreground">{payment.bank.bank_note}</p>}
+                    <p className="font-semibold">{bank.bank_account_name}</p>
+                    <p>{bank.bank_name}</p>
+                    <p>Account number: <strong>{bank.bank_account_number}</strong></p>
+                    {bank.bank_note && <p className="text-sm text-muted-foreground">{bank.bank_note}</p>}
                     <button type="button" className="rounded-sm border border-input px-4 py-2 text-sm" onClick={() => {
-                      navigator.clipboard.writeText(payment.bank.bank_account_number).then(() => toast.success("Account number copied")).catch(() => toast.error("Unable to copy account number"));
+                      navigator.clipboard.writeText(bank.bank_account_number).then(() => toast.success("Account number copied")).catch(() => toast.error("Unable to copy account number"));
                     }}>Copy account number</button>
                   </div>
                   <form className="space-y-5 rounded-[1.5rem] border border-border p-6" onSubmit={submit}>

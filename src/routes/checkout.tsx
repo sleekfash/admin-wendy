@@ -190,6 +190,7 @@ function CheckoutPage() {
         customer_name: form.customer_name,
         phone: form.phone,
         email: form.email || undefined,
+        policies_accepted: policiesAccepted,
         pickup_date: form.pickup_date,
         pickup_window: form.pickup_window,
         fulfilment: form.fulfilment,
@@ -563,8 +564,10 @@ function CheckoutPage() {
               <div>
                 <Label htmlFor="policies-accepted">I accept the ordering policies.</Label>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Custom cakes require the deposit shown in your order, balances are due before
-                  pickup or delivery, and a date is held only after payment is confirmed. Read the
+                  Custom cakes require at least two weeks&rsquo; notice and a 70% deposit,
+                  including paid extras. The balance is due before pickup or delivery. Delivery is
+                  $30 in Etobicoke or $35 across the GTA zones. Changes and cancellations follow
+                  the visible terms below. Payments are non-refundable once confirmed. Read the
                   full{" "}
                   <Link
                     to="/policies"

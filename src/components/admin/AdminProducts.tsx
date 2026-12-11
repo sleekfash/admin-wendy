@@ -486,8 +486,8 @@ export function AdminProducts() {
                     </Field>
                     {isCustomCakeProduct(draft.id ?? "") && (
                       <p className="text-xs leading-relaxed text-muted-foreground">
-                        This product always takes a percentage deposit. Its minimum and tier rules
-                        remain enforced when the deposit percentage changes.
+                        This product always takes a fixed 70% custom-cake deposit.
+                        The amount is calculated from the complete cake line, including paid extras.
                       </p>
                     )}
                     {draft.id && (
@@ -506,7 +506,7 @@ export function AdminProducts() {
                           onChange={(e) => setDraft({ ...draft, price: e.target.value })}
                         />
                       </Field>
-                      <Field label="Deposit (%)">
+                      <Field label={isCustomCakeProduct(draft.id ?? "") ? "70% custom-cake deposit" : "Deposit (%)"}>
                         <Input
                           type="number"
                           min={1}

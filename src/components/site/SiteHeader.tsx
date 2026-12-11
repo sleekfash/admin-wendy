@@ -6,7 +6,7 @@ import { Lockup } from "./Brand";
 import { CartDrawer } from "@/components/site/CartDrawer";
 
 const NAV = [
-  { to: "/", label: "Home" },
+  { to: "/", label: "Back to bakery" },
   { to: "/menu", label: "Cake Designs", category: undefined },
   { to: "/pricing", label: "Pricing" },
   { to: "/about", label: "Our story" },

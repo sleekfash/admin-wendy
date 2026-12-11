@@ -12,7 +12,7 @@
     {
       "id": "02-data",
       "path": "deploy/supabase/02-data.sql",
-      "sha256": "6a099623ffea77506ad2823c67a9ab24429de5184d5e2ef0677301deabd8def2",
+      "sha256": "9d1551afe1efbcba51f3256e250c22ac2e6ac5bf29e4d5e4455196effcb7fabc",
       "depends_on": [
         "01-schema",
         "05-cake-pricing"
@@ -130,6 +130,18 @@
         "10-transfer-receipt-storage"
       ],
       "target_application_status": "APPLIED_TO_STAGING_PROJECT_zwvyzfsfvfffvcfrumfa"
+    },
+    {
+      "id": "14-catalogue-policy-reconciliation",
+      "path": "deploy/supabase/14-catalogue-policy-reconciliation.sql",
+      "sha256": "9fc828e6b614edbf1de3a16d8206292ffbe0f5330abf34fdda4b32d92573b3a2",
+      "depends_on": [
+        "09-custom-cake-size-pricing",
+        "10-approved-cake-price-reconciliation",
+        "11-cupcake-pack-reconciliation",
+        "12-cake-design-listings"
+      ],
+      "target_application_status": "UNKNOWN"
     }
   ]
 }

@@ -96,8 +96,8 @@ function MenuPage() {
 
         <p className="mt-10 max-w-[70ch] text-sm text-muted-foreground">
           These photographs are examples of cakes previously created for customers. Open a design
-          to request a recreation or personalize it. Sizes, decorations and final prices are
-          confirmed for your order; some pictured details may require a separate quote.
+          to request a recreation or personalize it. Every size and selected option is itemized
+          before checkout, so you can confirm the final total for your order.
         </p>
       </Section>
 
