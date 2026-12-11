@@ -142,6 +142,16 @@
         "12-cake-design-listings"
       ],
       "target_application_status": "UNKNOWN"
+    },
+    {
+      "id": "15-canonical-cake-pricing-fix",
+      "path": "deploy/supabase/15-canonical-cake-pricing-fix.sql",
+      "sha256": "7cc3307d43aadda4b8f219b730f688d1e8f5fd0a3c531618262e5004b0bebee6",
+      "depends_on": [
+        "09-custom-cake-size-pricing",
+        "10-approved-cake-price-reconciliation"
+      ],
+      "target_application_status": "READY_FOR_PRODUCTION_APPROVAL"
     }
   ]
 }

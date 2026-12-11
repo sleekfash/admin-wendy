@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import { CUSTOM_CAKE_PRODUCT_ID, CUSTOM_CAKE_RULE_GROUPS } from "../src/lib/custom-cake-contract.ts";
 import { directCakeSizes, startingPrice } from "../src/lib/public-pricing.ts";
 
@@ -49,4 +50,16 @@ test("non-cake products retain base plus option pricing", () => {
 test("incomplete custom cake pricing rules fail closed", () => {
   assert.equal(startingPrice(product, groups.filter((g) => g.key !== "size-layers")), null);
   assert.deepEqual(directCakeSizes(product, groups.filter((g) => g.key !== "size-layers")), []);
+});
+
+test("canonical cake repair migration sets the authoritative base and nine prices", () => {
+  const sql = readFileSync(
+    new URL("../deploy/supabase/15-canonical-cake-pricing-fix.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(sql, /price_cents = 0/);
+  assert.match(sql, /deposit_percent = 70/);
+  for (const [key, cents] of Object.entries(prices)) {
+    assert.match(sql, new RegExp(`${key.replaceAll("-", "\\-")}[^\\n]*${cents}`));
+  }
 });
