@@ -194,8 +194,8 @@ function PricingPage() {
                   <strong className="text-foreground">Pay in full at checkout</strong> for cupcakes.
                 </li>
                 <li>
-                  <strong className="text-foreground">Custom cakes take the deposit shown</strong>{" "}
-                  to hold the date, with the balance due before pickup or delivery.
+                  <strong className="text-foreground">Custom cakes require a CAD $70 minimum deposit</strong>{" "}
+                  after your options are priced. You may instead pay in full; any remaining balance is due before pickup or delivery.
                 </li>
                 <li>
                   <strong className="text-foreground">Pickup is free</strong> in Etobicoke. Delivery
