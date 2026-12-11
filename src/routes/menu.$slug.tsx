@@ -2,7 +2,7 @@ import { useShopContact } from "@/lib/use-shop-contact";
 import { CatalogRouteError } from "@/components/site/CatalogNotice";
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { Check, MessageCircle } from "lucide-react";
-import { CtaBand, ProductCard, Section } from "@/components/site/Bits";
+import { CtaBand, ProductCard, publicProductLeadTime, Section } from "@/components/site/Bits";
 import { AddToBasket } from "@/components/site/AddToBasket";
 import { SmartImage } from "@/components/site/SmartImage";
 import { CakeGallery } from "@/components/site/CakeArtwork";
@@ -44,7 +44,8 @@ export const Route = createFileRoute("/menu/$slug")({
     }
     const { product } = loaderData;
     const title = `${product.name} — Wendy's Bakehouse, Toronto`;
-    const desc = `${product.short} ${priceLabel(product)}. ${product.lead_time}. Pickup in Etobicoke, Toronto.`;
+    const leadTime = publicProductLeadTime(product.lead_time);
+    const desc = `${product.short} ${priceLabel(product)}. ${leadTime ? `${leadTime}. ` : ""}Pickup in Etobicoke, Toronto.`;
     return {
       meta: [
         { title },
@@ -64,16 +65,16 @@ export const Route = createFileRoute("/menu/$slug")({
 function ProductNotFound() {
   return (
     <Section>
-      <h1 className="text-4xl">That bake isn&rsquo;t on the menu</h1>
+      <h1 className="text-4xl">That cake design isn&rsquo;t available</h1>
       <p className="mt-4 text-muted-foreground">
-        It may have been renamed or retired. The full menu is still here.
+        It may have been renamed or retired. Explore our other cake designs.
       </p>
       <Link
         to="/menu"
         search={{}}
         className="mt-6 inline-block rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
       >
-        Back to the menu
+        Back to cake designs
       </Link>
     </Section>
   );
@@ -101,7 +102,7 @@ function ProductPage() {
       <Section className="!py-0">
         <nav aria-label="Breadcrumb" className="pt-10 text-sm text-muted-foreground">
           <Link to="/menu" search={{}} className="hover:text-primary">
-            Menu
+            Cake Designs
           </Link>
           <span className="px-2 text-gold">/</span>
           <span className="text-foreground">{product.name}</span>
@@ -146,7 +147,9 @@ function ProductPage() {
               <p className="mt-2 text-sm text-muted-foreground">{product.price_note}</p>
             )}
             <p className="eyebrow mt-4 text-[11px] text-muted-foreground">
-              {product.lead_time} · {product.serves ?? "Pickup in Etobicoke"}
+              {[publicProductLeadTime(product.lead_time), product.serves ?? "Pickup in Etobicoke"]
+                .filter(Boolean)
+                .join(" · ")}
             </p>
 
             <p className="mt-6 max-w-[64ch] text-base leading-relaxed">{product.description}</p>
@@ -155,18 +158,29 @@ function ProductPage() {
               {designListing ? (
                 <div className="space-y-4 rounded-lg border border-border p-5">
                   <p className="text-sm text-muted-foreground">
-                    This photograph is a design reference. The starting price covers the simplest
-                    qualifying custom cake. Pick your size, then add the extras you want. Recreating
-                    this design may require paid decorations.
+                    This photograph shows a custom cake made for a past celebration. Ask Wendy to
+                    recreate the pictured design, subject to decoration availability and a confirmed
+                    total, or use the configurator to personalize it. Select size and layers to see
+                    pricing. Reproducing every pictured detail may require additional options.
                   </p>
-                  <Link
-                    to="/menu/$slug"
-                    params={{ slug: CUSTOM_CAKE_PRODUCT_SLUG }}
-                    search={{ design: product.slug }}
-                    className="inline-block rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
-                  >
-                    Customise this design
-                  </Link>
+                  <div className="flex flex-wrap gap-3">
+                    <Link
+                      to="/menu/$slug"
+                      params={{ slug: CUSTOM_CAKE_PRODUCT_SLUG }}
+                      search={{ design: product.slug }}
+                      className="inline-block rounded-sm border border-input px-5 py-3 text-sm font-semibold"
+                    >
+                      Recreate this design
+                    </Link>
+                    <Link
+                      to="/menu/$slug"
+                      params={{ slug: CUSTOM_CAKE_PRODUCT_SLUG }}
+                      search={{ design: product.slug }}
+                      className="inline-block rounded-sm bg-primary px-5 py-3 text-sm font-semibold"
+                    >
+                      Customize this design
+                    </Link>
+                  </div>
                 </div>
               ) : (
                 <>

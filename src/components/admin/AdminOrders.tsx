@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { FileText, Loader2, Search } from "lucide-react";
-import { adminListOrders, adminSlipUrl, adminUpdateOrder } from "@/lib/admin.functions";
+import { adminListOrders, adminSlipUrl, adminUpdateOrder, adminRenewTransferPaymentLink } from "@/lib/admin.functions";
 import {
   ORDER_STATUSES,
   PAYMENT_STATUSES,
@@ -55,6 +55,7 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
   const listOrders = useServerFn(adminListOrders);
   const updateOrder = useServerFn(adminUpdateOrder);
   const slipUrl = useServerFn(adminSlipUrl);
+  const renewTransferLink = useServerFn(adminRenewTransferPaymentLink);
   const queryClient = useQueryClient();
 
   const { data, isPending, isError, error, refetch } = useQuery({
@@ -91,6 +92,21 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
       window.open(url, "_blank", "noopener");
     } catch {
       toast.error("Could not open that slip.");
+    }
+  }
+  async function issueFreshPaymentLink(order: OrderRow) {
+    try {
+      const { url, expiresAt } = await renewTransferLink({ data: { id: order.id } });
+      await navigator.clipboard.writeText(url);
+      toast.success(
+        `New three-hour payment link copied. Expires ${new Date(expiresAt).toLocaleString()}.`,
+      );
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Could not issue or copy the new payment link.",
+      );
     }
   }
 
@@ -226,7 +242,9 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                 const statusMoves =
                   stripeManaged && o.payment_status === "pending"
                     ? []
-                    : nextOrderStatuses(o.status);
+                    : nextOrderStatuses(o.status).filter(
+                        (status) => status !== "confirmed" || o.payment_status === "paid",
+                      );
                 const paymentMoves: PaymentStatus[] = stripeManaged
                   ? []
                   : nextPaymentStatuses(o.payment_status);
@@ -304,7 +322,9 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                             </SelectItem>
                             {paymentMoves.map((s) => (
                               <SelectItem key={s} value={s}>
-                                {statusLabel(s)}
+                                {s === "not_paid" && o.payment_status === "pending_verification"
+                                  ? "Reject receipt & request replacement"
+                                  : statusLabel(s)}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -462,6 +482,18 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                   ) : (
                     <p className="mt-2 text-muted-foreground">No slip uploaded.</p>
                   )}
+                  {selected.payment_status === "not_paid" &&
+                    selected.status !== "cancelled" &&
+                    !selected.slip_path && (
+                      <Button
+                        className="mt-3"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => issueFreshPaymentLink(selected)}
+                      >
+                        Issue / renew 3-hour payment link
+                      </Button>
+                    )}
                 </div>
               )}
             </>

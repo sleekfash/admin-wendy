@@ -15,7 +15,7 @@ INSERT INTO public.categories (
   ),
   (
     'f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d501', 'cupcakes', 'Cupcakes',
-    'Fresh cupcakes in boxes of 6, 12 or 20.',
+    'Fresh cupcakes in boxes of 6, 12 or 24.',
     'cupcakes', NULL, 2, true
   ),
   (
@@ -31,7 +31,7 @@ INSERT INTO public.categories (
   (
     'c1a00f1c-148e-4241-a67d-b8df36f6ec86', 'pastries', 'Pastries',
     'Meat pies, chicken pies, Scotch eggs, sausage rolls, samosa, spring rolls and small chops.',
-    'meat-pies', NULL, 5, true
+    'meat-pies', NULL, 5, false
   )
 ON CONFLICT (id) DO UPDATE SET
   slug = EXCLUDED.slug,
@@ -54,7 +54,7 @@ INSERT INTO public.products (
     'Custom celebration cake', '382b2742-6d74-4a4c-9a1f-dabaf5755a2d',
     'Base cakes from $70; custom buttercream orders start at $130.',
     'Choose one of nine size-and-layer combinations, then add only the design details you want. Tiered cakes combine full three-layer cakes in different sizes. Fondant sculpted figures and models are not offered.',
-    'deposit', 7000, NULL, 70,
+    'deposit', 0, NULL, 70,
     NULL,
     NULL, '2 weeks', 'Varies by size', NULL,
     'storage:custom-cakes/cake-example-04.jpg',
@@ -173,6 +173,10 @@ WHERE id IN (
   '9d202fdf-dcc9-487f-a3ea-a5f7331bfd5d'
 );
 
+UPDATE public.products
+SET status = 'archived', available = false, updated_at = now()
+WHERE category_id = 'c1a00f1c-148e-4241-a67d-b8df36f6ec86';
+
 -- Rebuild only the two products whose option model changed. Order snapshots do
 -- not reference these rows, so historical orders retain every selected label.
 DELETE FROM public.product_option_groups
@@ -194,15 +198,15 @@ INSERT INTO public.product_option_groups (
 INSERT INTO public.product_option_choices (
   id, group_id, key, label, price_delta_cents, available, sort_order
 ) VALUES
-  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d520', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '6-inch-1-layer', '6 inch - 1 layer', 0, true, 1),
-  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d521', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '6-inch-2-layers', '6 inch - 2 layers', 6000, true, 2),
-  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d522', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '6-inch-3-layers', '6 inch - 3 layers', 11000, true, 3),
-  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d523', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '8-inch-1-layer', '8 inch - 1 layer', 3000, true, 4),
-  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d524', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '8-inch-2-layers', '8 inch - 2 layers', 11000, true, 5),
-  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d525', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '8-inch-3-layers', '8 inch - 3 layers', 18000, true, 6),
-  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d526', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '10-inch-1-layer', '10 inch - 1 layer', 8000, true, 7),
-  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d527', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '10-inch-2-layers', '10 inch - 2 layers', 18000, true, 8),
-  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d528', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '10-inch-3-layers', '10 inch - 3 layers', 25000, true, 9),
+  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d520', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '6-inch-1-layer', '6 inch - 1 layer', 7000, true, 1),
+  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d521', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '6-inch-2-layers', '6 inch - 2 layers', 13000, true, 2),
+  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d522', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '6-inch-3-layers', '6 inch - 3 layers', 18000, true, 3),
+  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d523', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '8-inch-1-layer', '8 inch - 1 layer', 10000, true, 4),
+  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d524', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '8-inch-2-layers', '8 inch - 2 layers', 18000, true, 5),
+  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d525', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '8-inch-3-layers', '8 inch - 3 layers', 25000, true, 6),
+  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d526', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '10-inch-1-layer', '10 inch - 1 layer', 15000, true, 7),
+  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d527', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '10-inch-2-layers', '10 inch - 2 layers', 25000, true, 8),
+  ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d528', '30594a40-1fd1-4cca-8f80-280c9d975ec7', '10-inch-3-layers', '10 inch - 3 layers', 32000, true, 9),
 
   ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d530', 'aab61c6f-909a-416c-b9b3-40647ff36d5f', 'simple-edible-topper', 'Simple edible topper', 2500, true, 1),
   ('f25d4b7e-4f5f-4cab-8a2d-8ea0a9c8d531', 'aab61c6f-909a-416c-b9b3-40647ff36d5f', 'custom-edible-topper', 'Custom edible topper', 5000, true, 2),

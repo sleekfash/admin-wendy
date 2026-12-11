@@ -64,14 +64,27 @@ function PoliciesPage() {
                 <div>
                   <h2 className="text-3xl">Payment and booking</h2>
                   <ul className="mt-5 space-y-3 text-sm leading-relaxed text-muted-foreground">
+                    <li>
+                      The minimum custom-cake order is $130 for buttercream and $280 for fondant.
+                    </li>
+                    <li>
+                      Custom cakes require at least two weeks&rsquo; notice.
+                    </li>
                     <li>Everyday bakes are paid in full when the order is placed.</li>
                     <li>
-                      Custom cakes require the deposit shown when ordering. The remaining balance is
-                      due before pickup or delivery.
+                      Custom cakes require a 70% deposit based on the complete line total,
+                      including selected paid extras and the cake. The remaining balance is due
+                      before pickup or delivery.
                     </li>
                     <li>
                       A date is held only after the required payment is confirmed. Submitting an
                       order without payment does not reserve a slot.
+                    </li>
+                    <li>
+                      A bank-transfer payment link is valid for three hours after it is issued.
+                      Save the private link so you can return to the bank details and receipt-upload
+                      page. If it expires before your receipt is submitted, contact Wendy to request
+                      a fresh three-hour link. Do not place the order again.
                     </li>
                     <li>
                       Card payments are confirmed automatically. Bank transfers and WhatsApp orders

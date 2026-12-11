@@ -16,6 +16,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as OrderConfirmedRouteImport } from './routes/order-confirmed'
+import { Route as PayOrderRouteImport } from './routes/pay-order'
 import { Route as PoliciesRouteImport } from './routes/policies'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
@@ -65,6 +66,11 @@ const CheckoutRoute = CheckoutRouteImport.update({
 const OrderConfirmedRoute = OrderConfirmedRouteImport.update({
   id: '/order-confirmed',
   path: '/order-confirmed',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PayOrderRoute = PayOrderRouteImport.update({
+  id: '/pay-order',
+  path: '/pay-order',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PoliciesRoute = PoliciesRouteImport.update({
@@ -164,6 +170,7 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/order-confirmed': typeof OrderConfirmedRoute
+  '/pay-order': typeof PayOrderRoute
   '/policies': typeof PoliciesRoute
   '/pricing': typeof PricingRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
@@ -188,6 +195,7 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/order-confirmed': typeof OrderConfirmedRoute
+  '/pay-order': typeof PayOrderRoute
   '/policies': typeof PoliciesRoute
   '/pricing': typeof PricingRoute
   '/menu/$slug': typeof MenuSlugRoute
@@ -213,6 +221,7 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/checkout': typeof CheckoutRoute
   '/order-confirmed': typeof OrderConfirmedRoute
+  '/pay-order': typeof PayOrderRoute
   '/policies': typeof PoliciesRoute
   '/pricing': typeof PricingRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
@@ -239,6 +248,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/order-confirmed'
+    | '/pay-order'
     | '/policies'
     | '/pricing'
     | '/admin'
@@ -263,6 +273,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/order-confirmed'
+    | '/pay-order'
     | '/policies'
     | '/pricing'
     | '/menu/$slug'
@@ -287,6 +298,7 @@ export interface FileRouteTypes {
     | '/cart'
     | '/checkout'
     | '/order-confirmed'
+    | '/pay-order'
     | '/policies'
     | '/pricing'
     | '/_authenticated/admin'
@@ -313,6 +325,7 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   CheckoutRoute: typeof CheckoutRoute
   OrderConfirmedRoute: typeof OrderConfirmedRoute
+  PayOrderRoute: typeof PayOrderRoute
   PoliciesRoute: typeof PoliciesRoute
   PricingRoute: typeof PricingRoute
   MenuSlugRoute: typeof MenuSlugRoute
@@ -371,6 +384,13 @@ declare module '@tanstack/react-router' {
       path: '/order-confirmed'
       fullPath: '/order-confirmed'
       preLoaderRoute: typeof OrderConfirmedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pay-order': {
+      id: '/pay-order'
+      path: '/pay-order'
+      fullPath: '/pay-order'
+      preLoaderRoute: typeof PayOrderRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/policies': {
@@ -532,6 +552,7 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   CheckoutRoute: CheckoutRoute,
   OrderConfirmedRoute: OrderConfirmedRoute,
+  PayOrderRoute: PayOrderRoute,
   PoliciesRoute: PoliciesRoute,
   PricingRoute: PricingRoute,
   MenuSlugRoute: MenuSlugRoute,
