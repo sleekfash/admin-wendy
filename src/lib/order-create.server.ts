@@ -43,7 +43,7 @@ function toLines(cart: PricedCart) {
       deposit_cents: partial ? l.deposit_cents : null,
       deposit_percent: partial ? l.deposit_percent : null,
       pricing_mode: partial ? "deposit" : "fixed",
-      payment_rule: partial ? "deposit" : "full",
+      payment_rule: partial ? ("deposit" as const) : ("full" as const),
       pack_size: l.pack_size,
       options: l.options,
       options_snapshot: l.options_snapshot,
