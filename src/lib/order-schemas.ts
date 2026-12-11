@@ -47,6 +47,7 @@ export const slipSchema = z.object({
 /** Customer and fulfilment details, shared by every checkout method. */
 export const customerFields = {
   customer_name: z.string().trim().min(1).max(100),
+  payment_choice: z.enum(["full", "deposit"]).default("deposit"),
   policies_accepted: z.literal(true, {
     errorMap: () => ({ message: "Accept the ordering policies before placing your order." }),
   }),
