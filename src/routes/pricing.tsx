@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { CtaBand, PageHeader, Section } from "@/components/site/Bits";
 import { isCakeDesignProduct } from "@/lib/cake-designs";
+import { isCustomCakeProduct } from "@/lib/custom-cake-contract";
 import {
   catalogQueryOptions,
   formatMoney,
