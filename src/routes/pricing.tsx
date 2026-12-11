@@ -110,9 +110,11 @@ function PricingPage() {
                           )}
                           {p.payment_rule === "deposit" && (
                             <span className="block text-sm text-muted-foreground">
-                              {p.deposit_percent != null
-                                ? `${p.deposit_percent}% deposit holds your date`
-                                : `${formatMoney(p.deposit_cents)} deposit holds your date`}
+                              {isCustomCakeProduct(p.id)
+                                ? "CAD $70 minimum deposit, or pay in full at checkout"
+                                : p.deposit_percent != null
+                                  ? `${p.deposit_percent}% deposit holds your date`
+                                  : `${formatMoney(p.deposit_cents)} deposit holds your date`}
                             </span>
                           )}
                         </dt>
