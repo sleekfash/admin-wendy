@@ -71,4 +71,53 @@ ON CONFLICT (id) DO UPDATE SET
   sort_order = EXCLUDED.sort_order,
   updated_at = clock_timestamp();
 
+DELETE FROM public.product_option_choices
+WHERE group_id = '30594a40-1fd1-4cca-8f80-280c9d975ec7'
+  AND key NOT IN (
+    '6-inch-1-layer',
+    '6-inch-2-layers',
+    '6-inch-3-layers',
+    '8-inch-1-layer',
+    '8-inch-2-layers',
+    '8-inch-3-layers',
+    '10-inch-1-layer',
+    '10-inch-2-layers',
+    '10-inch-3-layers'
+  );
+
+DO $$ BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.products
+    WHERE id = '44ded383-6c8e-4cbd-a8a4-e42da64c0c8b'
+      AND price_cents = 0
+      AND deposit_percent = 70
+      AND payment_rule = 'deposit'
+      AND pricing_mode = 'deposit'
+      AND category_id = '382b2742-6d74-4a4c-9a1f-dabaf5755a2d'
+  ) THEN
+    RAISE EXCEPTION 'Canonical custom-cake repair verification failed';
+  END IF;
+
+  IF (
+    SELECT count(*)
+    FROM public.product_option_choices
+    WHERE group_id = '30594a40-1fd1-4cca-8f80-280c9d975ec7'
+      AND available = true
+      AND (
+        (key = '6-inch-1-layer' AND price_delta_cents = 7000)
+        OR (key = '6-inch-2-layers' AND price_delta_cents = 13000)
+        OR (key = '6-inch-3-layers' AND price_delta_cents = 18000)
+        OR (key = '8-inch-1-layer' AND price_delta_cents = 10000)
+        OR (key = '8-inch-2-layers' AND price_delta_cents = 18000)
+        OR (key = '8-inch-3-layers' AND price_delta_cents = 25000)
+        OR (key = '10-inch-1-layer' AND price_delta_cents = 15000)
+        OR (key = '10-inch-2-layers' AND price_delta_cents = 25000)
+        OR (key = '10-inch-3-layers' AND price_delta_cents = 32000)
+      )
+  ) <> 9 THEN
+    RAISE EXCEPTION 'Canonical custom-cake size/layer choice verification failed';
+  END IF;
+END $$;
+
 COMMIT;

@@ -146,7 +146,7 @@
     {
       "id": "15-canonical-cake-pricing-fix",
       "path": "deploy/supabase/15-canonical-cake-pricing-fix.sql",
-      "sha256": "7cc3307d43aadda4b8f219b730f688d1e8f5fd0a3c531618262e5004b0bebee6",
+      "sha256": "6352ff01da08aa793b6dfd8a0d8377a07d1d42cee5cf2ec77a6da0e5035f0ac7",
       "depends_on": [
         "09-custom-cake-size-pricing",
         "10-approved-cake-price-reconciliation"
