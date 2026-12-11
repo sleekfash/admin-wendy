@@ -1,4 +1,4 @@
-name: Deploy project
+name: Deploy project validation
 
 on:
   pull_request:
@@ -11,21 +11,24 @@ permissions:
   contents: read
 
 jobs:
-  deploy:
-    uses: sleekfash/admin-wendy/.github/workflows/reusable-deployment.yml@main
-    with:
-      production_branch: main
-      deploy_production: true
-      environment_name: Production - admin-wendy
-      preview_environment_name: Preview - admin-wendy
-      build_command: bun run build
-      typecheck_command: bunx tsc --noEmit
-      test_commands: |
-        bun test tests/custom-cake-pricing.test.ts
-        bun test tests/minimal-checkout.test.ts
-        node --experimental-strip-types --test tests/order-access.test.ts
-        node --experimental-strip-types --test tests/staging-preflight.test.ts
-    secrets:
-      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install frozen dependencies
+        run: bun install --frozen-lockfile
+      - name: Run focused tests
+        run: |
+          bun test tests/custom-cake-pricing.test.ts
+          bun test tests/minimal-checkout.test.ts
+          node --experimental-strip-types --test tests/order-access.test.ts
+          node --experimental-strip-types --test tests/staging-preflight.test.ts
+      - name: Run type check
+        run: bunx tsc --noEmit
+      - name: Build
+        run: bun run build
