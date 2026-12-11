@@ -3,6 +3,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { CtaBand, PageHeader, Section } from "@/components/site/Bits";
 import { isCakeDesignProduct } from "@/lib/cake-designs";
+import { isCustomCakeProduct } from "@/lib/custom-cake-contract";
 import {
   catalogQueryOptions,
   formatMoney,
@@ -110,9 +111,11 @@ function PricingPage() {
                           )}
                           {p.payment_rule === "deposit" && (
                             <span className="block text-sm text-muted-foreground">
-                              {p.deposit_percent != null
-                                ? `${p.deposit_percent}% deposit holds your date`
-                                : `${formatMoney(p.deposit_cents)} deposit holds your date`}
+                              {isCustomCakeProduct(p.id)
+                                ? "CAD $70 minimum deposit, or pay in full at checkout"
+                                : p.deposit_percent != null
+                                  ? `${p.deposit_percent}% deposit holds your date`
+                                  : `${formatMoney(p.deposit_cents)} deposit holds your date`}
                             </span>
                           )}
                         </dt>
@@ -191,8 +194,8 @@ function PricingPage() {
                   <strong className="text-foreground">Pay in full at checkout</strong> for cupcakes.
                 </li>
                 <li>
-                  <strong className="text-foreground">Custom cakes take the deposit shown</strong>{" "}
-                  to hold the date, with the balance due before pickup or delivery.
+                  <strong className="text-foreground">Custom cakes require a CAD $70 minimum deposit</strong>{" "}
+                  after your options are priced. You may instead pay in full; any remaining balance is due before pickup or delivery.
                 </li>
                 <li>
                   <strong className="text-foreground">Pickup is free</strong> in Etobicoke. Delivery
