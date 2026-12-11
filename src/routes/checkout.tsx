@@ -68,6 +68,7 @@ type SubmittedOrder = {
     line_total_cents: number;
     line_due_now_cents: number;
     deposit_percent: number | null;
+    deposit_cents: number | null;
     options: Record<string, string>;
   }[];
 };
@@ -137,7 +138,7 @@ function CheckoutPage() {
         .join(", ");
       const deposit =
         line.payment_rule === "deposit"
-          ? `; ${line.deposit_percent != null ? `${line.deposit_percent}% ` : ""}deposit ${formatMoney(line.line_due_now_cents)} due now`
+          ? `; ${line.deposit_percent != null ? `${line.deposit_percent}% ` : line.deposit_cents === 7000 ? "CAD $70 minimum " : ""}deposit ${formatMoney(line.line_due_now_cents)} due now`
           : "";
       return `• ${line.quantity} × ${line.name}${opts ? ` (${opts})` : ""} — ${formatMoney(line.line_total_cents)}${deposit}`;
     });
