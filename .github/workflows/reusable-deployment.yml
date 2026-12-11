@@ -1,0 +1,136 @@
+name: Reusable Vercel deployment
+
+on:
+  workflow_call:
+    inputs:
+      production_branch:
+        description: Branch that may deploy production
+        required: false
+        type: string
+        default: main
+      deploy_production:
+        description: Allow this caller to request a production deployment
+        required: false
+        type: boolean
+        default: false
+      environment_name:
+        description: Protected GitHub Environment for production deployment
+        required: false
+        type: string
+        default: production
+      preview_environment_name:
+        description: GitHub Environment for preview deployment
+        required: false
+        type: string
+        default: preview
+      build_command:
+        description: Locked production build command
+        required: false
+        type: string
+        default: bun run build
+      typecheck_command:
+        description: TypeScript command
+        required: false
+        type: string
+        default: bunx tsc --noEmit
+      test_commands:
+        description: Newline-separated test commands
+        required: false
+        type: string
+        default: ""
+      staging_preflight_command:
+        description: Optional read-only staging identity preflight command
+        required: false
+        type: string
+        default: ""
+    secrets:
+      VERCEL_TOKEN:
+        required: true
+      VERCEL_ORG_ID:
+        required: true
+      VERCEL_PROJECT_ID:
+        required: true
+      SUPABASE_SERVICE_ROLE_KEY:
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-deployment
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Validate exact commit
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install frozen dependencies
+        run: bun install --frozen-lockfile
+      - name: Run test commands
+        if: inputs.test_commands != ''
+        env:
+          TEST_COMMANDS: ${{ inputs.test_commands }}
+        run: |
+          while IFS= read -r command; do
+            if [ -n "$command" ]; then
+              bash -c "$command"
+            fi
+          done <<< "$TEST_COMMANDS"
+      - name: Run type check
+        run: ${{ inputs.typecheck_command }}
+      - name: Run read-only staging preflight
+        if: inputs.staging_preflight_command != ''
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: ${{ inputs.staging_preflight_command }}
+      - name: Build artifact
+        run: ${{ inputs.build_command }}
+
+  preview:
+    name: Deploy preview
+    needs: validate
+    if: github.ref != format('refs/heads/{0}', inputs.production_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.preview_environment_name }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Pull preview configuration
+        run: bunx vercel@latest pull --yes --environment=preview --token="$VERCEL_TOKEN"
+      - name: Build preview artifact
+        run: bunx vercel@latest build --token="$VERCEL_TOKEN"
+      - name: Deploy preview artifact
+        run: bunx vercel@latest deploy --prebuilt --yes --token="$VERCEL_TOKEN"
+
+  production:
+    name: Deploy production
+    needs: validate
+    if: inputs.deploy_production && github.ref == format('refs/heads/{0}', inputs.production_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: ${{ inputs.environment_name }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - name: Pull production configuration
+        run: bunx vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - name: Build production artifact
+        run: bunx vercel@latest build --prod --token="$VERCEL_TOKEN"
+      - name: Deploy production artifact
+        run: bunx vercel@latest deploy --prebuilt --prod --yes --token="$VERCEL_TOKEN"

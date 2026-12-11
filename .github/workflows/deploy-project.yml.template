@@ -1,0 +1,30 @@
+# Copy this file to .github/workflows/deploy.yml and replace placeholders.
+name: Deploy project
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    uses: YOUR-GITHUB-OWNER/YOUR-REPOSITORY/.github/workflows/reusable-deployment.yml@main
+    with:
+      production_branch: main
+      deploy_production: true
+      environment_name: production
+      preview_environment_name: preview
+      build_command: bun run build
+      typecheck_command: bunx tsc --noEmit
+      test_commands: |
+        bun test tests/checkout.test.ts
+        bun test tests/pricing.test.ts
+    secrets:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
