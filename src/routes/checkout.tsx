@@ -87,6 +87,7 @@ function CheckoutPage() {
   const cardEnabled = cardState?.enabled === true;
 
   const [method, setMethod] = useState<PayMethod>("whatsapp");
+  const [paymentChoice, setPaymentChoice] = useState<"full" | "deposit">("deposit");
   const [busy, setBusy] = useState(false);
   const [policiesAccepted, setPoliciesAccepted] = useState(false);
   const [showOptionalDetails, setShowOptionalDetails] = useState(false);
@@ -115,12 +116,13 @@ function CheckoutPage() {
   }));
   const postal = form.delivery_postal_code.trim();
   const { data: quote, isFetching: quoting } = useQuery({
-    queryKey: ["checkout-total", cartRequest, form.fulfilment, postal],
+    queryKey: ["checkout-total", cartRequest, form.fulfilment, postal, paymentChoice],
     enabled: items.length > 0 && (form.fulfilment === "pickup" || postal.length >= 3),
     queryFn: () =>
       preview({
         data: {
           fulfilment: form.fulfilment,
+          payment_choice: paymentChoice,
           ...(postal ? { delivery_postal_code: postal } : {}),
           items: cartRequest,
         },
@@ -191,6 +193,7 @@ function CheckoutPage() {
         phone: form.phone,
         email: form.email || undefined,
         policies_accepted: policiesAccepted,
+        payment_choice: paymentChoice,
         pickup_date: form.pickup_date,
         pickup_window: form.pickup_window,
         fulfilment: form.fulfilment,
@@ -493,6 +496,44 @@ function CheckoutPage() {
               )}
             </div>
 
+            {totals?.requires_deposit && (
+              <fieldset className="space-y-3 rounded-[1.5rem] border border-border bg-card p-5">
+                <legend className="eyebrow px-1 text-muted-foreground">How much would you like to pay now?</legend>
+                <label className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${paymentChoice === "deposit" ? "border-primary bg-secondary" : "border-border"}`}>
+                  <input
+                    type="radio"
+                    name="payment-choice"
+                    value="deposit"
+                    checked={paymentChoice === "deposit"}
+                    onChange={() => setPaymentChoice("deposit")}
+                    className="mt-1 accent-primary"
+                  />
+                  <span>
+                    <span className="block font-semibold">CAD $70 minimum deposit</span>
+                    <span className="block text-sm text-muted-foreground">
+                      Pay at least $70 toward your custom cake now. Any non-cake items and delivery are payable in full. The remaining cake balance is due before pickup or delivery.
+                    </span>
+                  </span>
+                </label>
+                <label className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${paymentChoice === "full" ? "border-primary bg-secondary" : "border-border"}`}>
+                  <input
+                    type="radio"
+                    name="payment-choice"
+                    value="full"
+                    checked={paymentChoice === "full"}
+                    onChange={() => setPaymentChoice("full")}
+                    className="mt-1 accent-primary"
+                  />
+                  <span>
+                    <span className="block font-semibold">Pay in full</span>
+                    <span className="block text-sm text-muted-foreground">
+                      Pay the complete order total now, including custom cake options and delivery.
+                    </span>
+                  </span>
+                </label>
+              </fieldset>
+            )}
+
             <div className="rounded-[1.5rem] border border-border bg-card p-5">
               <h2 className="eyebrow text-muted-foreground">How you&rsquo;d like to pay</h2>
               <Tabs
@@ -564,8 +605,8 @@ function CheckoutPage() {
               <div>
                 <Label htmlFor="policies-accepted">I accept the ordering policies.</Label>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Custom cakes require at least two weeks&rsquo; notice and a 70% deposit,
-                  including paid extras. The balance is due before pickup or delivery. Delivery is
+                  Custom cakes require at least two weeks&rsquo; notice and a CAD $70 minimum deposit,
+                  or full payment at checkout. Paid options are included in the total; any remaining balance is due before pickup or delivery. Delivery is
                   $30 in Etobicoke or $35 across the GTA zones. Changes and cancellations follow
                   the visible terms below. Payments are non-refundable once confirmed. Read the
                   full{" "}
@@ -674,7 +715,7 @@ function CheckoutPage() {
               <p className="mt-3 text-xs text-muted-foreground">
                 {method === "card"
                   ? "Card orders are marked paid automatically once Stripe confirms the charge."
-                  : "Orders stay unpaid until Wendy verifies the payment."}
+                  : "Orders stay unpaid until Wendy verifies the payment. Any remaining balance must be paid before pickup or delivery."}
               </p>
             </div>
           </aside>
