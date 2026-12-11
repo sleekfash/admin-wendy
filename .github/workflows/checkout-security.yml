@@ -45,7 +45,7 @@ jobs:
       - name: Test custom cake price matrix
         run: bun test tests/custom-cake-pricing.test.ts
       - name: Test checkout payment choice and custom-cake minimum deposit
-        run: node --experimental-strip-types --test tests/payment-selection.test.ts
+        run: bun test tests/payment-selection.test.ts
       - name: Test minimal checkout validation
         run: bun test tests/minimal-checkout.test.ts
       - name: Test staging identity guard (no secrets or network)
