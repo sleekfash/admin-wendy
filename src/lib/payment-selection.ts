@@ -16,8 +16,9 @@ type PaymentLine = {
  * The browser supplies only the choice; product identity, quantity and line
  * totals have already been validated and priced from database records.
  *
- * A custom-cake deposit is a CAD 70 minimum per configured cake order line. Other products and delivery
- * remain payable in full. Selecting full payment always charges every line.
+ * A custom-cake deposit is a CAD 70 minimum per configured cake order line.
+ * Other products and delivery remain payable in full. Selecting full payment
+ * always charges every line.
  */
 export function applyCheckoutPaymentChoice<T extends PaymentLine>(
   lines: T[],
