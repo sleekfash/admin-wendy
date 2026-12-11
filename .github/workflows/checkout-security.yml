@@ -77,6 +77,9 @@ jobs:
             src/lib/payment-selection.ts \
             tests/staging-preflight.test.ts \
             tests/minimal-checkout.test.ts \
+            src/lib/order-create.server.ts \
+            src/components/admin/AdminProducts.tsx \
+            src/routes/policies.tsx \
             src/lib/staging-preflight.ts \
             scripts/verify-staging-preflight.ts \
             src/lib/public-pricing.ts \
