@@ -118,3 +118,21 @@ Staging zwvyzfsfvfffvcfrumfa remains paused. Resolving the quota now requires an
 ## Approved project pause — 25 November 2026
 
 The owner explicitly authorized pausing wendys-bakehouse (njflpholnlxtkcbafhod) in ditechICT. The pause API returned success and polling verified INACTIVE. A subsequent restore attempt for isolated staging zwvyzfsfvfffvcfrumfa was rejected because Sleek still exceeds the two-active-free-project limit. This confirms that the completed ditechICT pause did not clear the Sleek restore blocker. The previously observed Sleek quota dialog identifies production admin-wendy and gedhe-couture-production as its two active projects. Next is an owner decision on that quota or an approved paid staging plan.
+
+
+## Custom-cake payment choice clarification — 11 December 2026
+
+Owner clarification supersedes the former 70% custom-cake deposit wording:
+
+- The canonical custom-cake product keeps `price_cents = 0`. The selected size/layer choice is the complete base amount; selected tiers, fondant finishes and other priced options are added server-side.
+- Checkout offers two payment choices when a custom cake is present: pay the complete order total, or pay a CAD $70 minimum deposit toward the custom cake. The fixed minimum is capped at the configured cake line total; it is not calculated as 70%.
+- Under the deposit choice, non-cake items and delivery remain due in full. Any remaining cake balance is due before pickup or delivery. Full payment charges all priced lines and delivery in full.
+- The selected amount is recalculated server-side for quote preview, order creation, bank transfer and Stripe. Order-item snapshots record whether a line was paid in full or has a fixed deposit. The browser never supplies monetary amounts.
+- New isolated branch: `fix/custom-cake-cad70-minimum-deposit-2026-12`. It contains no database migration or SQL execution. Migration 14 remains excluded from this work; it is already present in the current `main` source history but has not been verified as applied to production. Do not run migration 14.
+- Migration 15 (canonical cake base-zero/size-price reconciliation) remains separate and unapplied to production. The production database was read-only inspected and still has the legacy CAD 70 base plus additive option deltas. Production release therefore remains blocked until the intended database state is safely reconciled and verified.
+- The isolated staging project is not accessible from the connected Supabase account. No production or staging database rows, schema, credentials, orders, or payments were changed.
+- Vercel automatic deployment is disabled for this feature branch because the branch-specific staging guard is not yet configured and preview credentials have not been verified as isolated. GitHub CI can validate the branch without exposing a deployment that could use production Supabase credentials.
+- The new payment-selection regression tests cover fixed CAD $70, totals below CAD $70, full payment, non-cake lines, and quantity. Checkout schema tests cover the default deposit choice, full payment choice and invalid choice rejection. Run the checkout-security workflow and inspect all checks before considering release.
+- This branch must remain a draft until CI passes and isolated staging access/credentials are restored. Do not merge or promote it to production until the SQL release plan, backup/rollback proof, hosted checkout matrix, and live storefront verification are complete.
+
+Important unresolved pricing policy: earlier project notes specify CAD $130 buttercream and CAD $280 fondant minimum totals, but the current pricing engine does not apply those floors and the live canonical product has NULL minimum fields. Do not claim these minimums are enforced or silently change them; reconcile their intended continued status and configuration as a separate acceptance item before launch.
