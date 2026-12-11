@@ -35,7 +35,7 @@ export function SiteFooter() {
           <h2 className="eyebrow text-gold">Explore</h2>
           <ul className="mt-4 space-y-2 text-sm text-cocoa-foreground/80">
             <li>
-              <Link to="/">Home</Link>
+              <Link to="/">Back to bakery</Link>
             </li>
             <li>
               <Link to="/menu">Menu</Link>

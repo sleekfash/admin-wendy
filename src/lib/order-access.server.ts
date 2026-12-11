@@ -14,9 +14,9 @@ function signingKey(): string {
   return key;
 }
 
-export function issueOrderPaymentAccess(id: string, reference: string): string {
+export function issueOrderPaymentAccess(id: string, reference: string, expiresAt: string): string {
   return createHmac("sha256", signingKey())
-    .update(`wendys:bank-transfer:v1:${id}:${reference}`)
+    .update(`wendys:bank-transfer:v2:${id}:${reference}:${expiresAt}`)
     .digest("hex");
 }
 
@@ -24,9 +24,10 @@ export function verifyOrderPaymentAccess(
   id: string,
   reference: string,
   supplied: string,
+  expiresAt: string,
 ): boolean {
-  if (!/^[a-f0-9]{64}$/.test(supplied)) return false;
-  const expected = Buffer.from(issueOrderPaymentAccess(id, reference), "hex");
+  if (!/^[a-f0-9]{64}$/.test(supplied) || !Number.isFinite(Date.parse(expiresAt))) return false;
+  const expected = Buffer.from(issueOrderPaymentAccess(id, reference, expiresAt), "hex");
   const actual = Buffer.from(supplied, "hex");
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }

@@ -190,6 +190,7 @@ export type Database = {
           payer_name: string | null
           payment_provider: string | null
           payment_reference: string | null
+          payment_link_expires_at: string | null
           payment_status: string
           phone: string
           pickup_date: string | null
@@ -227,6 +228,7 @@ export type Database = {
           payer_name?: string | null
           payment_provider?: string | null
           payment_reference?: string | null
+          payment_link_expires_at?: string | null
           payment_status?: string
           phone: string
           pickup_date?: string | null
@@ -264,6 +266,7 @@ export type Database = {
           payer_name?: string | null
           payment_provider?: string | null
           payment_reference?: string | null
+          payment_link_expires_at?: string | null
           payment_status?: string
           phone?: string
           pickup_date?: string | null

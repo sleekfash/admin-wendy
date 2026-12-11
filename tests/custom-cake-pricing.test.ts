@@ -4,14 +4,15 @@ import { CUSTOM_CAKE_PRODUCT_ID, CUSTOM_CAKE_RULE_GROUPS } from "../src/lib/cust
 import { directCakeSizes, startingPrice } from "../src/lib/public-pricing.ts";
 
 const prices = {
+  "6-inch-1-layer": 7000,
   "6-inch-2-layers": 13000,
   "6-inch-3-layers": 18000,
   "8-inch-1-layer": 10000,
   "8-inch-2-layers": 18000,
   "8-inch-3-layers": 25000,
   "10-inch-1-layer": 15000,
-  "10-inch-2-layers": 28000,
-  "10-inch-3-layers": 35000,
+  "10-inch-2-layers": 25000,
+  "10-inch-3-layers": 32000,
 } as const;
 
 const product = { id: CUSTOM_CAKE_PRODUCT_ID, price_cents: 0 };
@@ -27,16 +28,16 @@ const groups = Object.values(CUSTOM_CAKE_RULE_GROUPS).map((rule) => ({
       : [],
 }));
 
-test("custom cake advertises exactly eight approved size/layer prices", () => {
+test("custom cake advertises exactly nine approved size/layer prices", () => {
   const sizes = directCakeSizes(product, groups);
-  assert.equal(sizes.length, 8);
+  assert.equal(sizes.length, 9);
   assert.deepEqual(Object.fromEntries(sizes.map(({ key, price_cents }) => [key, price_cents])), prices);
-  assert.equal(sizes.some(({ key }) => key === "6-inch-1-layer"), false);
+  assert.equal(sizes.some(({ key }) => key === "6-inch-1-layer"), true);
 });
 
 test("size price is the complete starting amount, not a surcharge on base", () => {
-  assert.equal(startingPrice(product, groups), 10000);
-  assert.equal(startingPrice({ ...product, price_cents: 5000 }, groups), 10000);
+  assert.equal(startingPrice(product, groups), 7000);
+  assert.equal(startingPrice({ ...product, price_cents: 5000 }, groups), 7000);
 });
 
 test("non-cake products retain base plus option pricing", () => {

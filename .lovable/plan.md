@@ -7,14 +7,17 @@ Make Wendy’s Bakehouse cake-focused, rebuild the empty remixed catalogue with 
 ## 1. Restore a cake-focused catalogue
 
 - Repopulate the empty remixed backend with only the retained collections: custom cakes, cake loaves, cupcakes, and drinks (do not generate pictures, rather pause and request).
-- Categorize and seperate the pastries: meat and chicken pies, Scotch eggs, sausage rolls, samosa, spring rolls, and small chops. Put them under a seperate menu name it pastries, rename other items like, "cakes and treats" if recommended, rename "pricing" to "menu & pricing", remove "contact" entirely).
+- Categorize and remove the pastries: meat and chicken pies, Scotch eggs, sausage rolls, samosa, spring rolls, and small chops. If it might break something if deleted, Archive them under a seperate tab in the admin dasboard, you can name it pastries, it most not be visible anywhere on the storefront.
 - Remove savoury products as a selling point from the homepage.
-- Replace the homepage’s “both sides of the table” message with a cake-focused benefit: custom design choices with every price shown upfront.
+- Replace the homepage’s “both sides of the table” message with a cake-focused benefit: custom design choices with every price shown upfront (see wendysbakehouse.ca text phrases only).
 - Remove claims that contradict the new offering, including sculpted models and figures.
 
 ## 2. Correct cake and cupcake pricing
 
-Publish the supplied base-cake matrix exactly (include pricing for other category products as provided (pastries):
+Publish the supplied base-cake matrix exactly (include pricing for other
+
+
+category products as provided (pastries):
 
 | Size    | 1 layer | 2 layers | 3 layers |
 | ------- | ------: | -------: | -------: |

@@ -190,6 +190,7 @@ function CheckoutPage() {
         customer_name: form.customer_name,
         phone: form.phone,
         email: form.email || undefined,
+        policies_accepted: policiesAccepted,
         pickup_date: form.pickup_date,
         pickup_window: form.pickup_window,
         fulfilment: form.fulfilment,
@@ -543,7 +544,9 @@ function CheckoutPage() {
                 <TabsContent value="bank_transfer" className="mt-5 space-y-4">
                   <p className="text-sm text-muted-foreground">
                     Submit your order to continue to the secure payment page. The bank account
-                    details and receipt upload are shown only after your order has been saved.
+                    details and receipt upload are shown only after your order has been saved. Your
+                    payment link has a three-hour window, so save it before leaving the page. If it
+                    expires before your payment is submitted, contact Wendy to request a fresh link.
                   </p>
                 </TabsContent>
               </Tabs>
@@ -561,8 +564,10 @@ function CheckoutPage() {
               <div>
                 <Label htmlFor="policies-accepted">I accept the ordering policies.</Label>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Custom cakes require the deposit shown in your order, balances are due before
-                  pickup or delivery, and a date is held only after payment is confirmed. Read the
+                  Custom cakes require at least two weeks&rsquo; notice and a 70% deposit,
+                  including paid extras. The balance is due before pickup or delivery. Delivery is
+                  $30 in Etobicoke or $35 across the GTA zones. Changes and cancellations follow
+                  the visible terms below. Payments are non-refundable once confirmed. Read the
                   full{" "}
                   <Link
                     to="/policies"

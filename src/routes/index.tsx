@@ -91,7 +91,8 @@ function Index() {
               <span className="text-[#ffc4d5]">Custom celebration cakes</span> in Toronto
             </h1>
             <p className="mt-4 max-w-[48ch] text-sm text-white/90 md:text-base">
-              Choose your cake size, flavour and design, and see your price as you build.
+              Bring every celebration detail together in one custom cake, with every size and
+              add-on priced before you order.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link

@@ -35,12 +35,14 @@ type Payment = {
   dueNowCents: number;
   balanceCents: number;
   slipUploaded: boolean;
+  expiresAt: string;
+  expired: boolean;
   bank: {
     bank_account_name: string;
     bank_account_number: string;
     bank_name: string;
     bank_note: string | null;
-  };
+  } | null;
 };
 
 function OrderPaymentPage() {
@@ -57,6 +59,25 @@ function OrderPaymentPage() {
   const [transferReference, setTransferReference] = useState("");
   const [date, setDate] = useState("");
   const [slip, setSlip] = useState<{ file: File; uploadId: string } | null>(null);
+  const [clock, setClock] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const secondsRemaining = payment
+    ? Math.max(0, Math.ceil((Date.parse(payment.expiresAt) - clock) / 1000))
+    : 0;
+  const isExpired = Boolean(
+    payment &&
+    (payment.expired || (payment.paymentStatus === "not_paid" && secondsRemaining <= 0)),
+  );
+  const countdown = [
+    Math.floor(secondsRemaining / 3600),
+    Math.floor((secondsRemaining % 3600) / 60),
+    secondsRemaining % 60,
+  ].map((n) => String(n).padStart(2, "0")).join(":");
 
   useEffect(() => {
     // The bearer access key is in the URL fragment: it is never sent as part
@@ -115,6 +136,8 @@ function OrderPaymentPage() {
     }
   }
 
+  const bank = payment?.bank ?? null;
+
   return (
     <>
       <PageHeader
@@ -134,6 +157,16 @@ function OrderPaymentPage() {
                 <p>Amount due now: <strong>{formatMoney(payment.dueNowCents)}</strong></p>
                 {payment.balanceCents > 0 && <p>Balance due later: {formatMoney(payment.balanceCents)}</p>}
                 <p className="capitalize">Payment status: {payment.paymentStatus.replaceAll("_", " ")}</p>
+                {payment.paymentStatus === "not_paid" && !isExpired && (
+                  <p className="text-sm font-semibold text-destructive">
+                    Payment link expires in {countdown} · {new Date(payment.expiresAt).toLocaleString()}
+                  </p>
+                )}
+                {payment.paymentStatus === "not_paid" && isExpired && (
+                  <p role="alert" className="text-sm font-semibold text-destructive">
+                    This payment link expired at {new Date(payment.expiresAt).toLocaleString()}.
+                  </p>
+                )}
                 <p className="text-sm text-muted-foreground">
                   Save your private payment link to return later without placing another order.
                   Anyone with this link can view the payment instructions, so keep it private.
@@ -142,16 +175,16 @@ function OrderPaymentPage() {
                   navigator.clipboard.writeText(window.location.href).then(() => toast.success("Private payment link copied")).catch(() => toast.error("Unable to copy the link"));
                 }}>Copy private payment link</button>
               </div>
-              {!payment.cancelled && payment.paymentStatus === "not_paid" && (
+              {!payment.cancelled && payment.paymentStatus === "not_paid" && !isExpired && bank && (
                 <>
                   <div className="rounded-[1.5rem] border border-border bg-secondary p-6 space-y-2">
                     <h2 className="font-display text-xl">Transfer to this account</h2>
-                    <p className="font-semibold">{payment.bank.bank_account_name}</p>
-                    <p>{payment.bank.bank_name}</p>
-                    <p>Account number: <strong>{payment.bank.bank_account_number}</strong></p>
-                    {payment.bank.bank_note && <p className="text-sm text-muted-foreground">{payment.bank.bank_note}</p>}
+                    <p className="font-semibold">{bank.bank_account_name}</p>
+                    <p>{bank.bank_name}</p>
+                    <p>Account number: <strong>{bank.bank_account_number}</strong></p>
+                    {bank.bank_note && <p className="text-sm text-muted-foreground">{bank.bank_note}</p>}
                     <button type="button" className="rounded-sm border border-input px-4 py-2 text-sm" onClick={() => {
-                      navigator.clipboard.writeText(payment.bank.bank_account_number).then(() => toast.success("Account number copied")).catch(() => toast.error("Unable to copy account number"));
+                      navigator.clipboard.writeText(bank.bank_account_number).then(() => toast.success("Account number copied")).catch(() => toast.error("Unable to copy account number"));
                     }}>Copy account number</button>
                   </div>
                   <form className="space-y-5 rounded-[1.5rem] border border-border p-6" onSubmit={submit}>
@@ -180,6 +213,25 @@ function OrderPaymentPage() {
                     </button>
                   </form>
                 </>
+              )}
+              {payment.paymentStatus === "not_paid" && isExpired && !payment.cancelled && (
+                <div role="alert" className="rounded-[1.5rem] border border-border p-6 space-y-3">
+                  <h2 className="font-display text-xl">Payment link expired</h2>
+                  <p className="text-sm text-muted-foreground">
+                    The three-hour payment window has ended. Your order record is still saved, but
+                    this link can no longer show bank details or accept a receipt. Contact Wendy
+                    with your order reference to request a fresh payment link. Please do not place
+                    the order again.
+                  </p>
+                  <a
+                    href={`https://wa.me/16476202518?text=${encodeURIComponent(`Hello Wendy, my order ${payment.reference} payment link has expired. Please help me with a new payment link.`)}`}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-block rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
+                  >
+                    Request a new payment link
+                  </a>
+                </div>
               )}
               {(payment.paymentStatus === "pending_verification" || payment.slipUploaded) && (
                 <div role="status" className="rounded-[1.5rem] border border-border p-6">

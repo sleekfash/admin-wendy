@@ -1,6 +1,6 @@
 import { CAKE_COLLECTION_SLUGS } from "./cake-only-catalog";
 import { isCakeDesignProduct } from "./cake-designs";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   CUSTOM_CAKE_CATEGORY_ID,
   CUSTOM_CAKE_RULE_GROUPS,
@@ -97,10 +97,34 @@ async function db() {
   return supabaseAdmin as unknown as SupabaseClient<AppDatabase>;
 }
 
+/**
+ * Catalogue prices and option rows are deliberately public-readable under RLS.
+ * Use the publishable key for quote previews; never require the service-role
+ * credential just to calculate a public product price.
+ */
+function publicPricingDb(): SupabaseClient<AppDatabase> {
+  const url = process.env["SUPABASE_URL"] || import.meta.env["VITE_SUPABASE_URL"];
+  const key = process.env["SUPABASE_PUBLISHABLE_KEY"] || import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"];
+  if (!url || !key) throw new PricingError("Pricing is temporarily unavailable. Please try again.");
+  return createClient<AppDatabase>(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: (input, init) => {
+        const headers = new Headers(init?.headers);
+        if (key.startsWith("sb_") && headers.get("Authorization") === `Bearer ${key}`) {
+          headers.delete("Authorization");
+        }
+        headers.set("apikey", key);
+        return fetch(input, { ...init, headers });
+      },
+    },
+  });
+}
+
 /** Prices a set of requested lines against current, authoritative product data. */
 export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]> {
   if (requests.length === 0) throw new PricingError("Your basket is empty.");
-  const supabase = await db();
+  const supabase = publicPricingDb();
 
   const slugs = [...new Set(requests.map((r) => r.slug))];
   const { data: products, error } = await supabase
@@ -418,6 +442,11 @@ export async function resolveDelivery(
   fulfilment: "pickup" | "delivery",
   postalCodeRaw: string | null | undefined,
 ): Promise<DeliveryResult> {
+  // Pickup has no fee and requires no privileged delivery configuration read.
+  // Keep the Preview quote path usable without granting it order-write access.
+  if (fulfilment === "pickup") {
+    return { mode: "pickup_only", fulfilment, fee_cents: 0, postal_code: null, zone_name: null, detail: null };
+  }
   const supabase = await db();
   const { data: settings } = await supabase
     .from("settings")
@@ -426,10 +455,6 @@ export async function resolveDelivery(
     .maybeSingle();
 
   const mode = (settings?.delivery_mode ?? "pickup_only") as DeliveryResult["mode"];
-
-  if (fulfilment === "pickup") {
-    return { mode, fulfilment, fee_cents: 0, postal_code: null, zone_name: null, detail: null };
-  }
 
   if (mode === "pickup_only") {
     throw new PricingError("Delivery is not available — orders are collected in Etobicoke.");

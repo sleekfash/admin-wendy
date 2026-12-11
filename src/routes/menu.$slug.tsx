@@ -160,19 +160,18 @@ function ProductPage() {
                   <p className="text-sm text-muted-foreground">
                     This photograph shows a custom cake made for a past celebration. Ask Wendy to
                     recreate the pictured design, subject to decoration availability and a confirmed
-                    quote, or use the configurator to personalize it. Select size and layers to see pricing. Reproducing every pictured detail may require additional options.
+                    total, or use the configurator to personalize it. Select size and layers to see
+                    pricing. Reproducing every pictured detail may require additional options.
                   </p>
                   <div className="flex flex-wrap gap-3">
-                    <a
-                      href={`${contact.whatsapp}?text=${encodeURIComponent(
-                        `Hi Wendy, I'd like to recreate your "${product.name}" cake design as pictured (design reference: ${product.slug}). Can you confirm the decorations, availability and final price?`,
-                      )}`}
-                      target="_blank"
-                      rel="noreferrer noopener"
+                    <Link
+                      to="/menu/$slug"
+                      params={{ slug: CUSTOM_CAKE_PRODUCT_SLUG }}
+                      search={{ design: product.slug }}
                       className="inline-block rounded-sm border border-input px-5 py-3 text-sm font-semibold"
                     >
                       Recreate this design
-                    </a>
+                    </Link>
                     <Link
                       to="/menu/$slug"
                       params={{ slug: CUSTOM_CAKE_PRODUCT_SLUG }}

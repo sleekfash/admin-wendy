@@ -8,6 +8,7 @@ const valid = {
   email: "",
   pickup_date: "2027-03-20",
   fulfilment: "pickup" as const,
+  policies_accepted: true,
   items: [{ slug: "synthetic-cake", quantity: 1, choices: [], options: {} }],
 };
 
@@ -15,6 +16,15 @@ test("minimal checkout accepts pickup without delivery details or email", () => 
   assert.equal(cardOrderSchema.safeParse(valid).success, true);
   assert.equal(orderSchema.safeParse({ ...valid, checkout_method: "whatsapp" }).success, true);
   assert.equal(orderSchema.safeParse({ ...valid, checkout_method: "bank_transfer" }).success, true);
+});
+
+test("all checkout paths require an accepted ordering-policy acknowledgement", () => {
+  const withoutAcknowledgement = { ...valid, policies_accepted: undefined };
+  assert.equal(cardOrderSchema.safeParse(withoutAcknowledgement).success, false);
+  assert.equal(
+    orderSchema.safeParse({ ...withoutAcknowledgement, checkout_method: "whatsapp" }).success,
+    false,
+  );
 });
 
 test("all payment paths reject missing or invalid fulfillment date", () => {

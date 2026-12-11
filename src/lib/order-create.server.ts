@@ -22,6 +22,7 @@ export type CreatedOrder = {
   reference: string;
   cart: PricedCart;
   lines: ReturnType<typeof toLines>;
+  paymentLinkExpiresAt: string | null;
 };
 
 function daysBetween(fromISO: string, toISO: string): number {
@@ -146,5 +147,18 @@ export async function createPricedOrder(
   const order = Array.isArray(created) ? created[0] : created;
   if (error || !order) throw new Error("We could not save your order. Please try again.");
 
-  return { id: order.id, reference: order.reference, cart, lines };
+  let paymentLinkExpiresAt: string | null = null;
+  if (meta.checkout_method === "bank_transfer") {
+    const { data: expiry, error: expiryError } = await supabaseAdmin
+      .from("orders")
+      .select("payment_link_expires_at")
+      .eq("id", order.id)
+      .single();
+    if (expiryError || !expiry?.payment_link_expires_at) {
+      throw new Error("Your order was saved, but its secure payment deadline could not be confirmed. Contact Wendy with your order reference.");
+    }
+    paymentLinkExpiresAt = expiry.payment_link_expires_at;
+  }
+
+  return { id: order.id, reference: order.reference, cart, lines, paymentLinkExpiresAt };
 }

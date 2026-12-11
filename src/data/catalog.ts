@@ -60,7 +60,7 @@ export const FAQS = [
   },
   {
     q: "How are custom cake prices worked out?",
-    a: "Choose the cake size and layer count, then add each design detail you want. Buttercream and fondant minimums are shown on the Pricing page and alongside your cake configuration. Every tier is a separate full three-layer cake, and the complete total is shown before checkout.",
+    a: "Choose the exact size and layer count, then add each design extra you want. The starting prices are $70 for 6-inch one-layer and rise through the published matrix. The complete itemised total is shown before checkout.",
   },
   {
     q: "Do you make fondant figures or sculpted models?",
