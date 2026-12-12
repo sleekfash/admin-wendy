@@ -4,6 +4,8 @@ import { CUSTOM_CAKE_PRODUCT_ID, CUSTOM_CAKE_CATEGORY_ID } from "./cake-identity
 export { CUSTOM_CAKE_PRODUCT_ID, CUSTOM_CAKE_CATEGORY_ID } from "./cake-identity";
 export const CUSTOM_CAKE_COVER_IMAGE = "/product-photos/ivory-and-pink-floral-cake.jpg";
 export const CUSTOM_CAKE_PRODUCT_SLUG = "tiered-celebration-cake";
+export const CUSTOM_CAKE_BUTTERCREAM_MINIMUM_CENTS = 13_000;
+export const CUSTOM_CAKE_FONDANT_MINIMUM_CENTS = 28_000;
 
 export const CUSTOM_CAKE_DESIGN_GROUP_ID = "aab61c6f-909a-416c-b9b3-40647ff36d5f";
 
