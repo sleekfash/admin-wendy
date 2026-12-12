@@ -44,6 +44,8 @@ jobs:
         run: node --experimental-strip-types --test tests/order-access.test.ts
       - name: Test custom cake price matrix
         run: bun test tests/custom-cake-pricing.test.ts
+      - name: Test finish-specific custom cake minimums
+        run: bun test tests/custom-cake-minimum-price.test.ts
       - name: Test checkout payment choice and custom-cake minimum deposit
         run: bun test tests/payment-selection.test.ts
       - name: Test minimal checkout validation
@@ -73,6 +75,9 @@ jobs:
             src/routes/pay-order.tsx \
             tests/order-access.test.ts \
             tests/custom-cake-pricing.test.ts \
+            tests/custom-cake-minimum-price.test.ts \
+            src/lib/custom-cake-contract.ts \
+            src/lib/public-pricing.ts \
             tests/payment-selection.test.ts \
             src/lib/payment-selection.ts \
             tests/staging-preflight.test.ts \
