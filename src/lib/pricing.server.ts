@@ -4,8 +4,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   CUSTOM_CAKE_CATEGORY_ID,
   CUSTOM_CAKE_RULE_GROUPS,
-  CUSTOM_CAKE_BUTTERCREAM_MINIMUM_CENTS,
-  CUSTOM_CAKE_FONDANT_MINIMUM_CENTS,
+  customCakeMinimumAdjustmentCents,
   isCustomCakeProduct,
 } from "./custom-cake-contract";
 import type { AppDatabase } from "./database.types";
@@ -389,12 +388,9 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
     // Canonical custom cakes have a minimum finished-cake total:
     // CAD $130 for buttercream and CAD $280 when fondant covering is selected.
     // Apply the adjustment per configured cake, before multiplying quantity.
-    const minimumCakePrice = cakeGroups
-      ? usesFondantCovering
-        ? CUSTOM_CAKE_FONDANT_MINIMUM_CENTS
-        : CUSTOM_CAKE_BUTTERCREAM_MINIMUM_CENTS
+    const minimumAdjustment = cakeGroups
+      ? customCakeMinimumAdjustmentCents(base + optionsTotal, usesFondantCovering)
       : 0;
-    const minimumAdjustment = Math.max(0, minimumCakePrice - (base + optionsTotal));
     if (minimumAdjustment > 0) {
       optionsTotal += minimumAdjustment;
       snapshot.push({
