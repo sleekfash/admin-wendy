@@ -486,8 +486,8 @@ export function AdminProducts() {
                     </Field>
                     {isCustomCakeProduct(draft.id ?? "") && (
                       <p className="text-xs leading-relaxed text-muted-foreground">
-                        This product always takes a fixed 70% custom-cake deposit.
-                        The amount is calculated from the complete cake line, including paid extras.
+                        Customers may pay in full or choose a CAD $70 minimum deposit after
+                        all cake options are priced. Any remaining balance is due before fulfilment.
                       </p>
                     )}
                     {draft.id && (
@@ -506,7 +506,7 @@ export function AdminProducts() {
                           onChange={(e) => setDraft({ ...draft, price: e.target.value })}
                         />
                       </Field>
-                      <Field label={isCustomCakeProduct(draft.id ?? "") ? "70% custom-cake deposit" : "Deposit (%)"}>
+                      <Field label={isCustomCakeProduct(draft.id ?? "") ? "CAD $70 minimum deposit" : "Deposit (%)"}>
                         <Input
                           type="number"
                           min={1}

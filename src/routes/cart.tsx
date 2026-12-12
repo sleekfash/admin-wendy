@@ -123,7 +123,9 @@ function CartPage() {
                         <p className="mt-1 text-xs text-muted-foreground">
                           {line.deposit_percent != null
                             ? `${line.deposit_percent}% deposit: `
-                            : "Deposit: "}
+                            : line.deposit_cents === 7000
+                              ? "CAD $70 minimum deposit: "
+                              : "Deposit: "}
                           {formatMoney(line.line_due_now_cents)} due now
                         </p>
                       )}
