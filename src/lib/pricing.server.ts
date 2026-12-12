@@ -4,6 +4,8 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   CUSTOM_CAKE_CATEGORY_ID,
   CUSTOM_CAKE_RULE_GROUPS,
+  CUSTOM_CAKE_BUTTERCREAM_MINIMUM_CENTS,
+  CUSTOM_CAKE_FONDANT_MINIMUM_CENTS,
   isCustomCakeProduct,
 } from "./custom-cake-contract";
 import type { AppDatabase } from "./database.types";
@@ -310,6 +312,7 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
     // Custom cakes use the selected size/layer price as the full starting price.
     // A legacy product base price must never be added on top.
     const base = cakeGroups ? 0 : product.price_cents!;
+    let usesFondantCovering = false;
     if (cakeGroups) {
       const sizeSelections = selectedByGroupId.get(cakeGroups.sizeLayers.id) ?? [];
       if (sizeSelections.length !== 1) {
@@ -372,6 +375,7 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
       }
 
       const fondantCovering = (selectedByGroupId.get(cakeGroups.fondantCovering.id) ?? [])[0];
+      usesFondantCovering = Boolean(fondantCovering);
       const expectedFondant = `fondant-${tierCount}-${tierCount === 1 ? "tier" : "tiers"}`;
       if (fondantCovering && fondantCovering.choice_key !== expectedFondant) {
         throw new PricingError(
@@ -382,6 +386,27 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
 
     }
 
+    // Canonical custom cakes have a minimum finished-cake total:
+    // CAD $130 for buttercream and CAD $280 when fondant covering is selected.
+    // Apply the adjustment per configured cake, before multiplying quantity.
+    const minimumCakePrice = cakeGroups
+      ? usesFondantCovering
+        ? CUSTOM_CAKE_FONDANT_MINIMUM_CENTS
+        : CUSTOM_CAKE_BUTTERCREAM_MINIMUM_CENTS
+      : 0;
+    const minimumAdjustment = Math.max(0, minimumCakePrice - (base + optionsTotal));
+    if (minimumAdjustment > 0) {
+      optionsTotal += minimumAdjustment;
+      snapshot.push({
+        group_key: "pricing-minimum",
+        group_label: "Minimum cake price adjustment",
+        choice_key: usesFondantCovering ? "fondant-minimum" : "buttercream-minimum",
+        choice_label: usesFondantCovering
+          ? "Fondant minimum price adjustment"
+          : "Buttercream minimum price adjustment",
+        price_delta_cents: minimumAdjustment,
+      });
+    }
     const unitTotal = base + optionsTotal;
     if (unitTotal < 0) throw new PricingError(`${product.name} is misconfigured.`);
     const lineTotal = unitTotal * request.quantity;
