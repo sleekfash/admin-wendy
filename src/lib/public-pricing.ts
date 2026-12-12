@@ -1,4 +1,8 @@
-import { isCustomCakeProduct, CUSTOM_CAKE_RULE_GROUPS } from "./custom-cake-contract";
+import {
+  isCustomCakeProduct,
+  CUSTOM_CAKE_RULE_GROUPS,
+  CUSTOM_CAKE_BUTTERCREAM_MINIMUM_CENTS,
+} from "./custom-cake-contract";
 type Choice = { key: string; price_delta_cents: number };
 type Group = {
   id?: string;
@@ -79,7 +83,9 @@ export function startingPrice(p: Product, groups: Group[]): number | null {
   } else {
     if (!hasCakeRuleGroups(groups)) return null;
     const plainSizes = directCakeSizes(p, groups);
-    if (plainSizes.length > 0) return plainSizes[0]!.price_cents;
+    if (plainSizes.length > 0) {
+      return Math.max(plainSizes[0]!.price_cents, CUSTOM_CAKE_BUTTERCREAM_MINIMUM_CENTS);
+    }
     const size = groups.find((g) => g.key === "size-layers");
     const extra = groups.find((g) => g.key === "extra-tiers");
     const fee = groups.find((g) => g.key === "tiering-fee");
