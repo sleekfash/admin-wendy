@@ -130,9 +130,11 @@ export function AddToBasket({
         {pack && <p className="text-sm text-muted-foreground">{pack}</p>}
         {isDeposit && (
           <p className="text-sm text-muted-foreground">
-            {product.deposit_percent != null
-              ? `${product.deposit_percent}% deposit holds your date`
-              : `${formatMoney(product.deposit_cents)} deposit holds your date`}
+            {customCake
+              ? "CAD $70 minimum deposit, or pay in full at checkout"
+              : product.deposit_percent != null
+                ? `${product.deposit_percent}% deposit holds your date`
+                : `${formatMoney(product.deposit_cents)} deposit holds your date`}
           </p>
         )}
       </div>
@@ -344,7 +346,9 @@ export function AddToBasket({
           <p className="text-muted-foreground">
             Order total {formatMoney(line.line_total_cents)}
             {isDeposit &&
-              `; ${formatMoney(line.line_due_now_cents)} due now and ${formatMoney(quote?.balance_cents)} due before pickup or delivery`}
+              (customCake
+                ? `; CAD $70 minimum deposit ${formatMoney(line.line_due_now_cents)} due now and ${formatMoney(quote?.balance_cents)} balance due before pickup or delivery`
+                : `; ${formatMoney(line.line_due_now_cents)} due now and ${formatMoney(quote?.balance_cents)} due before pickup or delivery`)}
             .
           </p>
         )}

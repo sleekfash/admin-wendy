@@ -36,9 +36,9 @@ test("custom cake advertises exactly nine approved size/layer prices", () => {
   assert.equal(sizes.some(({ key }) => key === "6-inch-1-layer"), true);
 });
 
-test("size price is the complete starting amount, not a surcharge on base", () => {
-  assert.equal(startingPrice(product, groups), 7000);
-  assert.equal(startingPrice({ ...product, price_cents: 5000 }, groups), 7000);
+test("size price is the complete starting amount, subject to the buttercream minimum", () => {
+  assert.equal(startingPrice(product, groups), 13000);
+  assert.equal(startingPrice({ ...product, price_cents: 5000 }, groups), 13000);
 });
 
 test("non-cake products retain base plus option pricing", () => {

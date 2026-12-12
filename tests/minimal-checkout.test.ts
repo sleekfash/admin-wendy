@@ -18,6 +18,16 @@ test("minimal checkout accepts pickup without delivery details or email", () => 
   assert.equal(orderSchema.safeParse({ ...valid, checkout_method: "bank_transfer" }).success, true);
 });
 
+test("checkout defaults to the CAD70 custom-cake deposit and accepts full payment", () => {
+  assert.equal(cardOrderSchema.parse(valid).payment_choice, "deposit");
+  assert.equal(cardOrderSchema.parse({ ...valid, payment_choice: "full" }).payment_choice, "full");
+  assert.equal(
+    orderSchema.parse({ ...valid, payment_choice: "full", checkout_method: "bank_transfer" }).payment_choice,
+    "full",
+  );
+  assert.equal(cardOrderSchema.safeParse({ ...valid, payment_choice: "partial" }).success, false);
+});
+
 test("all checkout paths require an accepted ordering-policy acknowledgement", () => {
   const withoutAcknowledgement = { ...valid, policies_accepted: undefined };
   assert.equal(cardOrderSchema.safeParse(withoutAcknowledgement).success, false);

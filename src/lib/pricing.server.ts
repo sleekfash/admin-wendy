@@ -4,9 +4,15 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   CUSTOM_CAKE_CATEGORY_ID,
   CUSTOM_CAKE_RULE_GROUPS,
+  customCakeMinimumAdjustmentCents,
   isCustomCakeProduct,
 } from "./custom-cake-contract";
 import type { AppDatabase } from "./database.types";
+import {
+  applyCheckoutPaymentChoice,
+  CUSTOM_CAKE_MINIMUM_DEPOSIT_CENTS,
+  type CheckoutPaymentChoice,
+} from "./payment-selection";
 
 /**
  * The single authoritative pricing engine.
@@ -75,6 +81,7 @@ export type PricedCart = {
   due_now_cents: number;
   balance_cents: number;
   requires_deposit: boolean;
+  payment_choice: CheckoutPaymentChoice;
 };
 
 export class PricingError extends Error {}
@@ -304,6 +311,7 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
     // Custom cakes use the selected size/layer price as the full starting price.
     // A legacy product base price must never be added on top.
     const base = cakeGroups ? 0 : product.price_cents!;
+    let usesFondantCovering = false;
     if (cakeGroups) {
       const sizeSelections = selectedByGroupId.get(cakeGroups.sizeLayers.id) ?? [];
       if (sizeSelections.length !== 1) {
@@ -366,6 +374,7 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
       }
 
       const fondantCovering = (selectedByGroupId.get(cakeGroups.fondantCovering.id) ?? [])[0];
+      usesFondantCovering = Boolean(fondantCovering);
       const expectedFondant = `fondant-${tierCount}-${tierCount === 1 ? "tier" : "tiers"}`;
       if (fondantCovering && fondantCovering.choice_key !== expectedFondant) {
         throw new PricingError(
@@ -376,16 +385,43 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
 
     }
 
+    // Canonical custom cakes have a minimum finished-cake total:
+    // CAD $130 for buttercream and CAD $280 when fondant covering is selected.
+    // Apply the adjustment per configured cake, before multiplying quantity.
+    const minimumAdjustment = cakeGroups
+      ? customCakeMinimumAdjustmentCents(base + optionsTotal, usesFondantCovering)
+      : 0;
+    if (minimumAdjustment > 0) {
+      optionsTotal += minimumAdjustment;
+      snapshot.push({
+        group_key: "pricing-minimum",
+        group_label: "Minimum cake price adjustment",
+        choice_key: usesFondantCovering ? "fondant-minimum" : "buttercream-minimum",
+        choice_label: usesFondantCovering
+          ? "Fondant minimum price adjustment"
+          : "Buttercream minimum price adjustment",
+        price_delta_cents: minimumAdjustment,
+      });
+    }
     const unitTotal = base + optionsTotal;
     if (unitTotal < 0) throw new PricingError(`${product.name} is misconfigured.`);
     const lineTotal = unitTotal * request.quantity;
+    const customCake = isCustomCakeProduct(product.id);
     const depositPercent =
-      product.payment_rule === "deposit" ? (product.deposit_percent ?? null) : null;
+      product.payment_rule === "deposit" && !customCake
+        ? (product.deposit_percent ?? null)
+        : null;
+    const depositCents =
+      product.payment_rule === "deposit"
+        ? (customCake ? CUSTOM_CAKE_MINIMUM_DEPOSIT_CENTS : product.deposit_cents)
+        : null;
     const dueNow =
       product.payment_rule === "deposit"
-        ? depositPercent != null
-          ? Math.round((lineTotal * depositPercent) / 100)
-          : product.deposit_cents! * request.quantity
+        ? customCake
+          ? Math.min(lineTotal, CUSTOM_CAKE_MINIMUM_DEPOSIT_CENTS)
+          : depositPercent != null
+            ? Math.round((lineTotal * depositPercent) / 100)
+            : (product.deposit_cents ?? lineTotal) * request.quantity
         : lineTotal;
 
     const options = new Map<string, string[]>();
@@ -408,7 +444,7 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
       unit_total_cents: unitTotal,
       line_total_cents: lineTotal,
       line_due_now_cents: dueNow,
-      deposit_cents: product.deposit_cents,
+      deposit_cents: depositCents,
       deposit_percent: depositPercent,
       options_snapshot: snapshot,
       options: Object.fromEntries(
@@ -565,12 +601,16 @@ export async function priceCart(
   requests: LineRequest[],
   fulfilment: "pickup" | "delivery",
   postalCode: string | null | undefined,
+  paymentChoice: CheckoutPaymentChoice = "deposit",
 ): Promise<PricedCart> {
-  const lines = await priceLines(requests);
+  const pricedLines = await priceLines(requests);
+  const lines = applyCheckoutPaymentChoice(pricedLines, paymentChoice);
   const delivery = await resolveDelivery(fulfilment, postalCode);
 
   const subtotal = lines.reduce((n, l) => n + l.line_total_cents, 0);
   const total = subtotal + delivery.fee_cents;
+  // Delivery and non-custom products remain payable in full when a cake
+  // deposit is selected.
   const dueNow = lines.reduce((n, l) => n + l.line_due_now_cents, 0) + delivery.fee_cents;
 
   return {
@@ -580,6 +620,7 @@ export async function priceCart(
     total_cents: total,
     due_now_cents: dueNow,
     balance_cents: Math.max(0, total - dueNow),
-    requires_deposit: lines.some((l) => l.payment_rule === "deposit"),
+    requires_deposit: lines.some((l) => isCustomCakeProduct(l.product_id)),
+    payment_choice: paymentChoice,
   };
 }

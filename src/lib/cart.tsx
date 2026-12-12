@@ -39,6 +39,7 @@ type CartContextValue = {
       line_total_cents: number;
       line_due_now_cents: number;
       deposit_percent: number | null;
+      deposit_cents: number | null;
     }[];
     subtotal_cents: number;
     total_cents: number;

@@ -72,9 +72,9 @@ function PoliciesPage() {
                     </li>
                     <li>Everyday bakes are paid in full when the order is placed.</li>
                     <li>
-                      Custom cakes require a 70% deposit based on the complete line total,
-                      including selected paid extras and the cake. The remaining balance is due
-                      before pickup or delivery.
+                      Custom cakes require at least a CAD $70 deposit after the size, layers,
+                      fondant and selected extras are priced. Customers may instead pay in
+                      full at checkout. Any remaining balance is due before pickup or delivery.
                     </li>
                     <li>
                       A date is held only after the required payment is confirmed. Submitting an

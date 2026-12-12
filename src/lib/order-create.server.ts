@@ -32,25 +32,28 @@ function daysBetween(fromISO: string, toISO: string): number {
 }
 
 function toLines(cart: PricedCart) {
-  return cart.lines.map((l) => ({
-    product_id: l.product_id,
-    product_slug: l.product_slug,
-    name: l.name,
-    quantity: l.quantity,
-    unit_price_cents: l.unit_total_cents,
-    deposit_cents: l.deposit_cents,
-    deposit_percent: l.deposit_percent,
-    pricing_mode: l.payment_rule === "deposit" ? "deposit" : "fixed",
-    payment_rule: l.payment_rule,
-    pack_size: l.pack_size,
-    options: l.options,
-    options_snapshot: l.options_snapshot,
-    base_price_cents: l.base_price_cents,
-    options_total_cents: l.options_total_cents,
-    line_total_cents: l.line_total_cents,
-    line_due_now_cents: l.line_due_now_cents,
-    notes: l.notes,
-  }));
+  return cart.lines.map((l) => {
+    const partial = l.payment_rule === "deposit" && l.line_due_now_cents < l.line_total_cents;
+    return {
+      product_id: l.product_id,
+      product_slug: l.product_slug,
+      name: l.name,
+      quantity: l.quantity,
+      unit_price_cents: l.unit_total_cents,
+      deposit_cents: partial ? l.deposit_cents : null,
+      deposit_percent: partial ? l.deposit_percent : null,
+      pricing_mode: partial ? "deposit" : "fixed",
+      payment_rule: partial ? ("deposit" as const) : ("full" as const),
+      pack_size: l.pack_size,
+      options: l.options,
+      options_snapshot: l.options_snapshot,
+      base_price_cents: l.base_price_cents,
+      options_total_cents: l.options_total_cents,
+      line_total_cents: l.line_total_cents,
+      line_due_now_cents: l.line_due_now_cents,
+      notes: l.notes,
+    };
+  });
 }
 
 export async function priceOrderBasket(data: OrderCoreInput): Promise<PricedCart> {
@@ -65,6 +68,7 @@ export async function priceOrderBasket(data: OrderCoreInput): Promise<PricedCart
       })),
       data.fulfilment,
       data.delivery_postal_code ?? null,
+      data.payment_choice,
     );
   } catch (error) {
     throw new Error(
@@ -104,7 +108,6 @@ export async function createPricedOrder(
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const cart = await priceOrderBasket(data);
   const lines = toLines(cart);
-  const depositPercents = [...new Set(cart.lines.flatMap((line) => line.deposit_percent ?? []))];
 
   const reference = `WB-${new Date().getFullYear().toString().slice(2)}${Math.floor(
     100000 + Math.random() * 900000,
@@ -131,7 +134,7 @@ export async function createPricedOrder(
       balance_cents: cart.balance_cents,
       delivery_postal_code: cart.delivery.postal_code,
       delivery_snapshot: cart.delivery,
-      deposit_percent: depositPercents.length === 1 ? depositPercents[0] : null,
+      deposit_percent: null,
       has_quote_items: false,
       status: "new",
       checkout_method: meta.checkout_method,
@@ -145,7 +148,19 @@ export async function createPricedOrder(
   });
 
   const order = Array.isArray(created) ? created[0] : created;
-  if (error || !order) throw new Error("We could not save your order. Please try again.");
+  if (error) {
+    // Keep customer/order payloads out of logs; retain the database error code
+    // and bounded diagnostic message so checkout failures can be investigated.
+    console.error("[checkout:create_order] Supabase RPC failed", {
+      code: error.code,
+      message: String(error.message ?? "Unknown database error").slice(0, 400),
+    });
+    throw new Error("We could not save your order. Please try again.");
+  }
+  if (!order) {
+    console.error("[checkout:create_order] Supabase RPC returned no order row");
+    throw new Error("We could not save your order. Please try again.");
+  }
 
   let paymentLinkExpiresAt: string | null = null;
   if (meta.checkout_method === "bank_transfer") {

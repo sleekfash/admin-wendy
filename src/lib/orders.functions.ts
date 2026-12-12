@@ -71,6 +71,7 @@ export const previewCart = createServerFn({ method: "POST" })
     z
       .object({
         fulfilment: z.enum(["pickup", "delivery"]),
+        payment_choice: z.enum(["full", "deposit"]).default("deposit"),
         delivery_postal_code: z.string().trim().max(12).optional(),
         items: z.array(itemSchema).min(1).max(30),
       })
@@ -88,6 +89,7 @@ export const previewCart = createServerFn({ method: "POST" })
         })),
         data.fulfilment,
         data.delivery_postal_code ?? null,
+        data.payment_choice,
       );
       return { ok: true as const, cart };
     } catch (error) {

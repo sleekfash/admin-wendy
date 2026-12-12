@@ -5,7 +5,8 @@
   "installCommand": "bun install --frozen-lockfile",
   "git": {
     "deploymentEnabled": {
-      "fix/release-stabilization-2026-11": false
+      "fix/release-stabilization-2026-11": false,
+      "fix/custom-cake-cad70-minimum-deposit-2026-12": false
     }
   }
 }
