@@ -181,7 +181,9 @@ export function AdminPricing({ productId }: { productId?: string | undefined } =
           {isCustomCakeProduct(id) && (
             <p className="rounded border border-border p-4 text-sm text-muted-foreground">
               Cake prices come directly from each available size and layer combination below.
-              There is no additional base price or minimum-price surcharge. The storefront
+              The server enforces a CAD $130 minimum total for buttercream cakes and CAD $280
+              for fondant cakes. Any required minimum-price adjustment is included in the
+              checkout total and saved in the order snapshot. The storefront
               derives its starting prices from these combinations and the selected finish.
             </p>
           )}
