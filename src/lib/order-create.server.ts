@@ -148,7 +148,19 @@ export async function createPricedOrder(
   });
 
   const order = Array.isArray(created) ? created[0] : created;
-  if (error || !order) throw new Error("We could not save your order. Please try again.");
+  if (error) {
+    // Keep customer/order payloads out of logs; retain the database error code
+    // and bounded diagnostic message so checkout failures can be investigated.
+    console.error("[checkout:create_order] Supabase RPC failed", {
+      code: error.code,
+      message: String(error.message ?? "Unknown database error").slice(0, 400),
+    });
+    throw new Error("We could not save your order. Please try again.");
+  }
+  if (!order) {
+    console.error("[checkout:create_order] Supabase RPC returned no order row");
+    throw new Error("We could not save your order. Please try again.");
+  }
 
   let paymentLinkExpiresAt: string | null = null;
   if (meta.checkout_method === "bank_transfer") {
