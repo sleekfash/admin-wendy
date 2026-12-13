@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { CUSTOM_CAKE_PRODUCT_ID, CUSTOM_CAKE_RULE_GROUPS } from "../src/lib/custom-cake-contract.ts";
+import { CUSTOM_CAKE_PRODUCT_ID, CUSTOM_CAKE_RULE_GROUPS, customCakeMinimumAdjustmentCents } from "../src/lib/custom-cake-contract.ts";
 import { directCakeSizes, startingPrice } from "../src/lib/public-pricing.ts";
 
 const prices = {
@@ -39,6 +39,15 @@ test("custom cake advertises exactly nine approved size/layer prices", () => {
 test("size price is the complete starting amount, subject to the buttercream minimum", () => {
   assert.equal(startingPrice(product, groups), 13000);
   assert.equal(startingPrice({ ...product, price_cents: 5000 }, groups), 13000);
+});
+
+test("buttercream and fondant finished-cake minimums are enforced by the server pricing rule", () => {
+  assert.equal(customCakeMinimumAdjustmentCents(7_000, false), 6_000);
+  assert.equal(customCakeMinimumAdjustmentCents(13_000, false), 0);
+  assert.equal(customCakeMinimumAdjustmentCents(15_000, false), 0);
+  assert.equal(customCakeMinimumAdjustmentCents(7_000, true), 21_000);
+  assert.equal(customCakeMinimumAdjustmentCents(28_000, true), 0);
+  assert.equal(customCakeMinimumAdjustmentCents(32_000, true), 0);
 });
 
 test("non-cake products retain base plus option pricing", () => {
