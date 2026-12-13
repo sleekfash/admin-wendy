@@ -1,6 +1,6 @@
 # Wendy’s Bakehouse — authoritative work checklist
 
-Updated: 18 October 2026, release in progress after the owner paused further uploads and explicitly instructed shipping and visibility for all uploaded products (18:07 Lagos).
+Updated: 13 December 2026. Historical milestone entries below retain their original dates; the latest release evidence and blockers are in [WB-A06 staging and checkout verification](WB-A06-STAGING-CHECKOUT-REPORT.md).
 
 Batches 1–2: twenty original photographs saved as twenty available products (sort 201–220); database total 40 products. Batch 2 contains six Custom cakes and four Cupcakes. All twenty uploaded images render in the authenticated admin list. Names, descriptions, categories and draft prices/pack sizes verified against the prepared mapping. Original backgrounds retained; zero crop and no regeneration used.
 
@@ -9,6 +9,16 @@ Batch 2 cupcake draft recommendations: Pink Doll Party CAD72 per12; Pink Rosette
 Owner approval at approximately 18:03 Lagos: "All required approvals have been approved, complete all necessary procedures/processes." Apply this to the current authorised work without repeated routine approval requests. It does not establish missing product facts, verify mobile QA or establish that all photo batches have been supplied. Preserve milestone order; production publication has not occurred.
 
 Menu/listing price removal and embedded admin pricing editor are implemented in source, TypeScript and Sites build pass. These changes remain unpublished and their deployed browser verification remains pending. Product metadata saves separately from the embedded audited pricing editor; design pricing edits affect the shared canonical cake and explicitly warn the administrator.
+
+
+
+## Current authoritative staging and checkout status — 13 December 2026
+
+See [WB-A06 staging and checkout verification](WB-A06-STAGING-CHECKOUT-REPORT.md). Staging project `zwvyzfsfvfffvcfrumfa` is now `ACTIVE_HEALTHY` and accessible through the `Sleek-vercel` Supabase connection. Its migration ledger records migration-15 apply, targeted rollback and reapplication; current live product and option rows match the zero-base/nine-complete-price contract. Existing unpaid staging snapshots show CAD $130 buttercream and CAD $280 fondant configured totals with CAD $70 due now. Those are pre-existing records, not orders created by this verification pass.
+
+The default Vercel Preview database identity points to staging, but global Preview has no `SUPABASE_SERVICE_ROLE_KEY`; the server-side Supabase client refuses to initialise without it. A staging key exists only on the custom-cake feature branch as a branch-scoped secret. The current custom-cake feature Preview is READY but Vercel-protected; browser acceptance has not been performed. The Supabase Preview check remains skipped because automatic per-PR branching is disabled. Keep PR #20 draft until the protected feature Preview can be inspected in an authenticated browser and the hosted acceptance matrix is completed.
+
+Staging advisors also flag publicly executable `SECURITY DEFINER` role helpers, the RLS-enabled/no-policy pricing audit table, and performance findings; see WB-A06. No staging advisor remediation or production DB change was made. Production migration 15 remains pending explicit approval; migration 14's application status remains UNKNOWN and it must not be executed.
 
 ## Resume procedure
 
@@ -135,7 +145,7 @@ Owner clarification supersedes the former 70% custom-cake deposit wording:
 - CI on PR #19 passes: checkout-security (focused order access, pricing, payment-choice and schema tests, build, TypeScript and semantic lint) and deploy.yml validation (focused tests, TypeScript and build). The payment-selection tests cover fixed CAD $70, totals below CAD $70, full payment, non-cake lines, and quantity. This is source/CI evidence only, not hosted staging acceptance.
 - Keep PR #19 as a draft until isolated staging access and environment variables are restored and verified. Do not merge or promote it to production until the SQL release plan, backup/rollback proof, hosted checkout matrix, Preview isolation, and live storefront verification are complete.
 
-Important unresolved pricing policy: earlier project notes specify CAD $130 buttercream and CAD $280 fondant minimum totals, but the current pricing engine does not apply those floors and the live canonical product has NULL minimum fields. Do not claim these minimums are enforced or silently change them; reconcile their intended continued status and configuration as a separate acceptance item before launch.
+Pricing-minimum correction (13 December 2026): the server pricing engine enforces CAD $130 buttercream and CAD $280 fondant minimum finished-cake totals per configured cake through fixed source constants and persists the adjustment in the order-item snapshot. `tests/custom-cake-minimum-price.test.ts` covers both floors. Staging product columns are NULL, but those columns are not the source of these application-level constants. See the WB-A06 report for live staging evidence and remaining hosted acceptance gaps.
 
 ## WB-A06 payment release and staging access evidence — 13 December 2026
 
