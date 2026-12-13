@@ -3,7 +3,7 @@
 **Updated:** 13 December 2026  
 **Repository:** `sleekfash/admin-wendy`  
 **Production code release:** main `ef1c2e0e22baa947850bd10f519a9039809ff6f3`  
-**Scope:** Verify restored staging access, migration 15 rehearsal evidence, pricing state, existing checkout snapshots, Preview isolation, and remaining hosted acceptance blockers.
+**Scope:** Verify restored staging access, migration 15 rehearsal evidence, pricing state, existing checkout snapshots, Preview isolation, owner-confirmed hosted Preview acceptance, and remaining Production release gates.
 
 ## Executive result
 
@@ -11,7 +11,7 @@ Staging access is restored and the staging database is active. Its migration led
 
 The source-level tests and prior CI checks cover the CAD $70 deposit/full-payment rules and CAD $130/CAD $280 finish minimums. Two existing staging bank-transfer records also contain the expected persisted pricing and payment snapshots.
 
-**Hosted browser checkout acceptance is not complete.** The Preview environment for this documentation branch has the correct staging database identity but lacks the server-side service-role variable required to initialise the order-writing server client. A READY Preview for the custom-cake feature branch has a branch-scoped staging credential, but the Preview is protected and no authenticated browser tab for it is available in this session. No authentication bypass or security weakening was created.
+**Hosted Preview acceptance — owner-confirmed.** On 13 December 2026, the owner confirmed: “Preview testing worked fine.” The tested custom-cake feature Preview has branch-scoped Staging credentials; the documentation branch's general Preview does not have a service-role credential and is not the checkout-test target. This report records the successful Preview test as owner-confirmed, not independently browser-observed in this session: the browser extension could not read the authenticated Supabase/Preview tabs. The exact individual cases were not itemised in the owner's message, so this report does not claim separate tool-verified results for each matrix item. No new order or payment was created during this follow-up.
 
 Production was inspected read-only. Migration 15 was not applied to Production. Migration 14 was not executed.
 
@@ -109,7 +109,7 @@ A separate check of environment-variable metadata found:
 - The latest READY Preview on the custom-cake feature branch is deployment `dpl_6s31gwupWarUy6yRfSXHc8JJPsRm`, commit `35557274b37f745a0a8a30210bc0f6a37d679364`. It has the branch-specific staging settings, but remains behind Vercel deployment protection.
 - The Supabase Preview check on PR #20 was skipped because automatic per-PR Supabase database branching is disabled. The manually maintained staging project remains separately accessible.
 
-The Preview URL could not be opened with the available browser session. No authenticated tab for the protected Preview was available, and no temporary protection bypass was created. Consequently, browser interaction with the configurator, checkout radio choice, checkout submission boundary, full payment, card handoff, delivery fees, and mobile layout remains unverified in this pass.
+The owner subsequently confirmed that Preview testing worked fine. The successful test outcome is therefore recorded as owner-confirmed hosted acceptance. Independent visual inspection from this session remains unavailable because the browser extension lacks permission to read the authenticated protected Preview tab. No deployment-protection bypass was created. The owner did not itemise every tested scenario in the confirmation, so the release record deliberately avoids attributing individual per-case results beyond the owner's overall confirmation.
 
 ## 7. Staging advisor findings
 
@@ -126,13 +126,13 @@ Production project `admin-wendy` (`rrgusprzsfdmlzsnjixz`) remains `ACTIVE_HEALTH
 
 The Vercel Production deployment remains READY on main commit `ef1c2e0e22baa947850bd10f519a9039809ff6f3`. No production DB, application, or environment settings were changed during this check.
 
-Before considering a Production migration:
+Before applying the already-approved Production migration:
 
-1. Open the READY, protected custom-cake feature Preview in an authenticated browser session. Do not remove or bypass protection for the sake of testing.
-2. Verify the server/client Preview requests hit only staging and that the server-side preflight accepts the branch-scoped staging credential.
-3. Complete non-mutating storefront/configurator/quote tests, then explicitly approved synthetic staging-only checkout scenarios. Cover CAD $70 deposit and full payment, buttercream/fondant minimums, size/layers, tiers and extras, non-cake lines, delivery, bank transfer, card test-mode handoff, and persisted snapshots. Never use a real payment instrument or Production order.
-4. Verify mobile and desktop interaction where the authenticated Preview can be inspected.
-5. Review the staging advisor findings and confirm which require a separate security remediation.
-6. Only after staging acceptance, request explicit owner approval before applying migration 15 to Production. Migration 14 remains excluded.
+1. Obtain a full logical Production database export or establish an available, recoverable restore point. The current Production organisation is on the Free plan; no automated daily backup was evidenced in this review. A row-level rollback script is available but is not a full database backup.
+2. Retain the pre-migration snapshot of the canonical product, all five option groups, and the nine size/layer choices; compare it immediately before execution.
+3. Apply only the exact `deploy/supabase/15-canonical-cake-pricing-fix.sql` file. Do not execute Migration 14 or a bulk migration push.
+4. Immediately verify the zero product base, all nine complete size/layer prices, required/single-select behaviour, product availability and preservation of the other option groups.
+5. Run read-only Production storefront/quote checks. Do not create artificial Production orders or submit card payments.
+6. Monitor Vercel and Supabase logs, and record the final database state. The approved Migration 15 remains held until the full backup/restore gate is satisfied; Migration 14 remains excluded.
 
-**Current disposition:** migration 15 rehearsal data is verified in staging; source-level payment/minimum regression coverage is present; full hosted browser checkout acceptance remains blocked by protected-preview access and environment configuration on the documentation branch. Production DB remains unchanged.
+**Current disposition (13 December 2026):** owner-confirmed Preview testing passed; source-level payment/minimum regression coverage and the Staging Migration 15 rehearsal are recorded. Production application code is already deployed from `main`. Production DB remains unchanged. The owner approved Migration 15, but execution remains held until a full logical backup or recoverable restore point is verified. Migration 14 remains excluded.
