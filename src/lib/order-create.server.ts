@@ -52,6 +52,7 @@ function toLines(cart: PricedCart) {
       line_total_cents: l.line_total_cents,
       line_due_now_cents: l.line_due_now_cents,
       notes: l.notes,
+      design_specification: l.design_specification ?? null,
     };
   });
 }
@@ -134,7 +135,7 @@ export async function createPricedOrder(
       balance_cents: cart.balance_cents,
       delivery_postal_code: cart.delivery.postal_code,
       delivery_snapshot: cart.delivery,
-      deposit_percent: null,
+      deposit_percent: 70,
       has_quote_items: false,
       status: "new",
       checkout_method: meta.checkout_method,
