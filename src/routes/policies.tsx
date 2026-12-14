@@ -70,11 +70,9 @@ function PoliciesPage() {
                     <li>
                       Custom cakes require at least two weeks&rsquo; notice.
                     </li>
-                    <li>Everyday bakes are paid in full when the order is placed.</li>
+                    <li>All products require a 70% deposit at checkout, or customers may choose to pay in full. Delivery fees are collected in full at checkout.</li>
                     <li>
-                      Custom cakes require at least a CAD $70 deposit after the size, layers,
-                      fondant and selected extras are priced. Customers may instead pay in
-                      full at checkout. Any remaining balance is due before pickup or delivery.
+                      A 70% deposit is calculated on the full merchandise subtotal after selected sizes, layers, finishes and extras are priced. There is no minimum deposit. Delivery is collected in full. The remaining 30% of merchandise costs is due before pickup or delivery.
                     </li>
                     <li>
                       A date is held only after the required payment is confirmed. Submitting an
