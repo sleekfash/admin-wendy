@@ -10,6 +10,7 @@ import {
 import type { AppDatabase } from "./database.types";
 import {
   applyCheckoutPaymentChoice,
+  dueNowIncludingDelivery,
   type CheckoutPaymentChoice,
 } from "./payment-selection";
 
@@ -639,7 +640,10 @@ export async function priceCart(
   const total = subtotal + delivery.fee_cents;
   // Delivery is always payable in full. The 70% policy applies to
   // the complete merchandise subtotal across every product category.
-  const dueNow = lines.reduce((n, l) => n + l.line_due_now_cents, 0) + delivery.fee_cents;
+  const dueNow = dueNowIncludingDelivery(
+    lines.reduce((n, l) => n + l.line_due_now_cents, 0),
+    delivery.fee_cents,
+  );
 
   return {
     lines,
