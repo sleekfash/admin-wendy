@@ -148,7 +148,7 @@ try {
       priceLines([
         { ...req, choices: [{ group_key: "size-layers", choice_key: "6-inch-1-layer" }] },
       ]),
-    /minimum/,
+    /no longer available/,
   );
   passed++;
   console.log("PASS under-minimum configuration is rejected");
