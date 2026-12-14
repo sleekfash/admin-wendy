@@ -63,7 +63,7 @@ export function directCakeSizes(p: Product, groups: Group[]) {
   if (groups.some((group) => group.required && group.key !== "size-layers")) return [];
 
   return (groups.find((group) => group.key === "size-layers")?.choices ?? [])
-    .filter((choice) => /^(6|8|10)-inch-/.test(choice.key))
+    .filter((choice) => /^(6|8|10)-inch-/.test(choice.key) && choice.key !== "6-inch-1-layer")
     .map((choice) => ({ key: choice.key, price_cents: choice.price_delta_cents }))
     .filter((choice) => choice.price_cents >= 0)
     .sort((a, b) => a.price_cents - b.price_cents);
