@@ -16,6 +16,20 @@ on:
       - "src/routes/pay-order.tsx"
       - "src/components/site/AddToBasket.tsx"
       - "src/routes/menu.$slug.tsx"
+      - "src/routes/build-your-cake.tsx"
+      - "src/routes/cart.tsx"
+      - "src/routes/order-confirmed.tsx"
+      - "src/routes/index.tsx"
+      - "src/routes/policies.tsx"
+      - "src/components/site/CartDrawer.tsx"
+      - "src/components/site/SiteHeader.tsx"
+      - "src/components/admin/AdminOrders.tsx"
+      - "src/components/admin/AdminSettings.tsx"
+      - "src/lib/order-create.server.ts"
+      - "src/lib/order-status.ts"
+      - "src/lib/admin.functions.ts"
+      - "src/lib/payments.functions.ts"
+      - "src/routes/api/public/stripe-webhook.ts"
       - "src/integrations/supabase/client.server.ts"
       - "deploy/supabase/**"
       - "tests/**"
@@ -46,7 +60,7 @@ jobs:
         run: bun test tests/custom-cake-pricing.test.ts
       - name: Test finish-specific custom cake minimums
         run: bun test tests/custom-cake-minimum-price.test.ts
-      - name: Test checkout payment choice and custom-cake minimum deposit
+      - name: Test universal 70 percent deposit and delivery policy
         run: bun test tests/payment-selection.test.ts
       - name: Test minimal checkout validation
         run: bun test tests/minimal-checkout.test.ts
@@ -92,4 +106,18 @@ jobs:
             src/components/admin/AdminPricing.tsx \
             src/routes/pricing.tsx \
             src/components/site/AddToBasket.tsx \
-            'src/routes/menu.$slug.tsx'
+            'src/routes/menu.$slug.tsx' \
+            src/routes/build-your-cake.tsx \
+            src/routes/cart.tsx \
+            src/routes/order-confirmed.tsx \
+            src/routes/index.tsx \
+            src/routes/policies.tsx \
+            src/components/site/CartDrawer.tsx \
+            src/components/site/SiteHeader.tsx \
+            src/components/admin/AdminOrders.tsx \
+            src/components/admin/AdminSettings.tsx \
+            src/lib/order-create.server.ts \
+            src/lib/order-status.ts \
+            src/lib/admin.functions.ts \
+            src/lib/payments.functions.ts \
+            src/routes/api/public/stripe-webhook.ts
