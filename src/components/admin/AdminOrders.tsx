@@ -488,7 +488,7 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                   )}
                   {selected.balance_cents > 0 &&
                     selected.status !== "cancelled" &&
-                    !["pending", "pending_verification"].includes(selected.payment_status) && (
+                    selected.payment_status !== "pending" && (
                       <div className="mt-4 space-y-3 rounded-lg border border-border p-3">
                         <h4 className="font-semibold">Record a verified payment</h4>
                         <label className="block text-xs font-medium">
