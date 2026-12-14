@@ -112,7 +112,7 @@ function PricingPage() {
                           {p.payment_rule === "deposit" && (
                             <span className="block text-sm text-muted-foreground">
                               {isCustomCakeProduct(p.id)
-                                ? "CAD $70 minimum deposit, or pay in full at checkout"
+                                ? "70% deposit, or pay in full at checkout"
                                 : p.deposit_percent != null
                                   ? `${p.deposit_percent}% deposit holds your date`
                                   : `${formatMoney(p.deposit_cents)} deposit holds your date`}
@@ -191,7 +191,7 @@ function PricingPage() {
               <h2 className="font-display text-2xl">How the money works</h2>
               <ul className="mt-5 space-y-4 text-sm text-muted-foreground">
                 <li>
-                  <strong className="text-foreground">Pay in full at checkout</strong> for cupcakes.
+                  <strong className="text-foreground">70% deposit or pay in full</strong> for all products.
                 </li>
                 <li>
                   <strong className="text-foreground">Custom cakes require a CAD $70 minimum deposit</strong>{" "}
