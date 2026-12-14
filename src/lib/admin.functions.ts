@@ -139,7 +139,7 @@ export const adminDashboard = createServerFn({ method: "GET" })
       db
         .from("orders")
         .select(
-          "id, reference, customer_name, created_at, pickup_date, fulfilment, status, payment_status, due_now_cents, balance_cents, amount_paid_cents",
+          "id, reference, customer_name, created_at, pickup_date, fulfilment, status, payment_status, due_now_cents, balance_cents, amount_paid_cents, total_cents",
         )
         .order("created_at", { ascending: false })
         .limit(500),
@@ -167,7 +167,7 @@ export const adminDashboard = createServerFn({ method: "GET" })
 
     const dueCents = live
       .filter((o) => o.payment_status !== "paid" && o.payment_status !== "refunded")
-      .reduce((sum, o) => sum + (o.balance_cents ?? 0), 0);
+      .reduce((sum, o) => sum + Math.max(0, (o.total_cents ?? 0) - (o.amount_paid_cents ?? 0)), 0);
 
     const collectedCents = live
       .reduce((sum, o) => sum + (o.amount_paid_cents ?? 0), 0);
