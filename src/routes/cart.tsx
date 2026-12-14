@@ -73,6 +73,14 @@ function CartPage() {
                     )}
                     <div className="flex-1">
                       <h2 className="font-display text-lg">{item.name}</h2>
+                      {item.design_specification && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {item.design_specification.mode === "recreate" ? "Recreate" : "Build your cake"}
+                          {item.design_specification.design_reference_slug ? " · " + item.design_specification.design_reference_slug : ""}
+                          {item.design_specification.colour_specification ? " · Colours: " + item.design_specification.colour_specification : ""}
+                          {item.design_specification.decoration_character ? " · Character: " + item.design_specification.decoration_character : ""}
+                        </p>
+                      )}
                       {Object.entries(item.options).length > 0 && (
                         <p className="mt-1 text-sm text-muted-foreground">
                           {Object.entries(item.options)
