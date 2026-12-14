@@ -1,5 +1,5 @@
 import { CAKE_COLLECTION_SLUGS } from "./cake-only-catalog";
-import { CAKE_DESIGNS, isCakeDesignProduct } from "./cake-designs";
+import { isCakeDesignProduct } from "./cake-designs";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   CUSTOM_CAKE_CATEGORY_ID,
