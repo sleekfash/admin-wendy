@@ -20,47 +20,18 @@ type StripeOrderPatch = {
 function planCheckoutUpdate(
   order: StripeOrder,
   eventType: "checkout.session.completed" | "checkout.session.expired",
-  session: import("stripe").Stripe.Checkout.Session,
-  paidAt: string,
+  _session: import("stripe").Stripe.Checkout.Session,
+  _paidAt: string,
 ): StripeOrderPatch | null {
-  if (eventType === "checkout.session.expired") {
-    if (order.payment_status !== "pending") return null;
-    if (!nextPaymentStatuses(order.payment_status).includes("expired")) {
-      throw new Error(`Invalid payment transition from ${order.payment_status} to expired.`);
-    }
-    return { payment_status: "expired" };
+  if (eventType !== "checkout.session.expired" || order.payment_status !== "pending") return null;
+  if (!nextPaymentStatuses(order.payment_status).includes("expired")) {
+    throw new Error(`Invalid payment transition from ${order.payment_status} to expired.`);
   }
-
-  if (session.payment_status !== "paid") return null;
-  if (order.payment_status === "paid" || order.payment_status === "refunded") return null;
-  if (!nextPaymentStatuses(order.payment_status).includes("paid")) {
-    throw new Error(`Invalid payment transition from ${order.payment_status} to paid.`);
-  }
-
-  const intent =
-    typeof session.payment_intent === "string"
-      ? session.payment_intent
-      : (session.payment_intent?.id ?? null);
-  const patch: StripeOrderPatch = {
-    payment_status: "paid",
-    payment_reference: intent,
-    stripe_payment_intent_id: intent,
-    paid_at: paidAt,
-  };
-
-  if (order.status === "new") {
-    if (!nextOrderStatuses(order.status).includes("confirmed")) {
-      throw new Error(`Invalid order transition from ${order.status} to confirmed.`);
-    }
-    patch.status = "confirmed";
-  }
-
-  return patch;
+  return { payment_status: "expired" };
 }
-
 function planRefundUpdate(order: StripeOrder): StripeOrderPatch | null {
   if (order.payment_status === "refunded") return null;
-  if (order.payment_status !== "paid") {
+  if (order.payment_status !== "paid" && order.payment_status !== "partially_paid") {
     // Stripe can deliver related event types out of order. A 500 makes it retry
     // after checkout.session.completed has persisted the paid transition.
     throw new Error(`Refund arrived while payment was ${order.payment_status}.`);
@@ -191,6 +162,36 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
               return new Response("unknown payment", { status: 200 });
             }
 
+            if (event.type === "checkout.session.completed" && session) {
+              if (session.payment_status !== "paid") return new Response("payment incomplete", { status: 200 });
+              if (session.amount_total == null || session.amount_total <= 0) {
+                throw new Error("Stripe returned an invalid checkout amount.");
+              }
+              const paymentIntent =
+                typeof session.payment_intent === "string"
+                  ? session.payment_intent
+                  : (session.payment_intent?.id ?? null);
+              const { error: paymentError } = await supabaseAdmin.rpc("record_order_payment", {
+                _order_id: order.id,
+                _amount_cents: session.amount_total,
+                _provider: "stripe",
+                _idempotency_key: event.id,
+                _provider_reference: paymentIntent,
+                _metadata: { stripe_event_id: event.id, stripe_session_id: session.id },
+              });
+              if (paymentError) throw paymentError;
+              const { error: refError } = await supabaseAdmin
+                .from("orders")
+                .update({
+                  payment_reference: paymentIntent,
+                  stripe_payment_intent_id: paymentIntent,
+                  paid_at: paidAt,
+                })
+                .eq("id", order.id);
+              if (refError) throw refError;
+              return new Response("ok", { status: 200 });
+            }
+
             let patch: StripeOrderPatch | null;
             if (event.type === "charge.refunded") {
               patch = planRefundUpdate(order);
@@ -213,7 +214,17 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
               .select("id")
               .maybeSingle();
             if (updateError) throw updateError;
-            if (updated) return new Response("ok", { status: 200 });
+            if (updated) {
+              if (event.type === "charge.refunded") {
+                const { error: ledgerError } = await supabaseAdmin
+                  .from("order_payments")
+                  .update({ payment_status: "refunded" })
+                  .eq("order_id", order.id)
+                  .eq("payment_status", "succeeded");
+                if (ledgerError) throw ledgerError;
+              }
+              return new Response("ok", { status: 200 });
+            }
           }
 
           throw new Error("The order changed repeatedly while processing the event.");
