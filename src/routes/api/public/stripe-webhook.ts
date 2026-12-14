@@ -150,13 +150,23 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
               });
               return new Response("unknown session", { status: 200 });
             }
-            if (charge && order.payment_provider !== "stripe" && !order.stripe_session_id) {
-              console.warn("stripe refund did not match a card order", {
-                eventId: event.id,
-                objectId,
-                orderId: order.id,
-              });
-              return new Response("unknown payment", { status: 200 });
+            if (charge) {
+              if (!intent) return new Response("unknown payment", { status: 200 });
+              const { data: ledgerPayment, error: ledgerLookupError } = await supabaseAdmin
+                .from("order_payments")
+                .select("id")
+                .eq("order_id", order.id)
+                .eq("provider", "stripe")
+                .eq("provider_reference", intent)
+                .eq("payment_status", "succeeded")
+                .maybeSingle();
+              if (ledgerLookupError) throw ledgerLookupError;
+              if (!ledgerPayment) {
+                if (["pending", "not_paid", "pending_verification"].includes(order.payment_status)) {
+                  throw new Error("Stripe refund arrived before the matching payment ledger entry; retry required.");
+                }
+                return new Response("unknown payment", { status: 200 });
+              }
             }
 
             if (event.type === "checkout.session.completed" && session) {
