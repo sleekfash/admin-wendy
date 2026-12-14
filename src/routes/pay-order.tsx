@@ -175,7 +175,7 @@ function OrderPaymentPage() {
                   navigator.clipboard.writeText(window.location.href).then(() => toast.success("Private payment link copied")).catch(() => toast.error("Unable to copy the link"));
                 }}>Copy private payment link</button>
               </div>
-              {!payment.cancelled && payment.paymentStatus === "not_paid" && !isExpired && bank && (
+              {!payment.cancelled && ["not_paid", "partially_paid"].includes(payment.paymentStatus) && !isExpired && bank && (
                 <>
                   <div className="rounded-[1.5rem] border border-border bg-secondary p-6 space-y-2">
                     <h2 className="font-display text-xl">Transfer to this account</h2>
@@ -214,7 +214,7 @@ function OrderPaymentPage() {
                   </form>
                 </>
               )}
-              {payment.paymentStatus === "not_paid" && isExpired && !payment.cancelled && (
+              {["not_paid", "partially_paid"].includes(payment.paymentStatus) && isExpired && !payment.cancelled && (
                 <div role="alert" className="rounded-[1.5rem] border border-border p-6 space-y-3">
                   <h2 className="font-display text-xl">Payment link expired</h2>
                   <p className="text-sm text-muted-foreground">
