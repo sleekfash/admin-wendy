@@ -16,6 +16,7 @@ export const ORDER_STATUSES = [
 export const PAYMENT_STATUSES = [
   "not_paid",
   "pending_verification",
+  "partially_paid",
   // Card payments: awaiting Stripe's confirmation, then set by the webhook.
   "pending",
   "expired",
@@ -38,11 +39,12 @@ const NEXT_STATUS: Record<OrderStatus, OrderStatus[]> = {
 };
 
 const NEXT_PAYMENT: Record<PaymentStatus, PaymentStatus[]> = {
-  not_paid: ["pending_verification", "paid"],
-  pending_verification: ["paid", "not_paid"],
-  pending: ["paid", "expired", "failed", "not_paid"],
-  expired: ["not_paid", "paid"],
-  failed: ["not_paid", "paid"],
+  not_paid: ["pending_verification", "partially_paid", "paid"],
+  pending_verification: ["partially_paid", "paid", "not_paid"],
+  pending: ["partially_paid", "paid", "expired", "failed", "not_paid"],
+  partially_paid: ["paid", "refunded"],
+  expired: ["not_paid", "partially_paid", "paid"],
+  failed: ["not_paid", "partially_paid", "paid"],
   paid: ["refunded"],
   refunded: [],
 };
