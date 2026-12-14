@@ -1,5 +1,5 @@
 import { CAKE_COLLECTION_SLUGS } from "./cake-only-catalog";
-import { isCakeDesignProduct } from "./cake-designs";
+import { CAKE_DESIGNS, isCakeDesignProduct } from "./cake-designs";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
   CUSTOM_CAKE_CATEGORY_ID,
@@ -10,7 +10,6 @@ import {
 import type { AppDatabase } from "./database.types";
 import {
   applyCheckoutPaymentChoice,
-  CUSTOM_CAKE_MINIMUM_DEPOSIT_CENTS,
   type CheckoutPaymentChoice,
 } from "./payment-selection";
 
@@ -28,11 +27,19 @@ export type SelectedChoice = {
   choice_key: string;
 };
 
+export type DesignSpecification = {
+  mode: "build" | "recreate";
+  design_reference_slug?: string;
+  colour_specification?: string;
+  decoration_character?: string;
+};
+
 export type LineRequest = {
   slug: string;
   quantity: number;
   choices: SelectedChoice[];
   notes?: string | null;
+  design_specification?: DesignSpecification;
 };
 
 export type OptionSnapshot = {
@@ -61,6 +68,7 @@ export type PricedLine = {
   options_snapshot: OptionSnapshot[];
   options: Record<string, string>;
   notes: string | null;
+  design_specification: DesignSpecification | null;
   lead_time: string;
 };
 
@@ -133,7 +141,10 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
   if (requests.length === 0) throw new PricingError("Your basket is empty.");
   const supabase = publicPricingDb();
 
-  const slugs = [...new Set(requests.map((r) => r.slug))];
+  const slugs = [...new Set([
+    ...requests.map((r) => r.slug),
+    ...requests.flatMap((r) => r.design_specification?.design_reference_slug ? [r.design_specification.design_reference_slug] : []),
+  ])];
   const { data: products, error } = await supabase
     .from("products")
     .select(
@@ -227,6 +238,24 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
 
   const priced = requests.map((request) => {
     const product = bySlug.get(request.slug)!;
+    const designSpecification = request.design_specification ?? null;
+    if (designSpecification?.mode === "recreate") {
+      if (!isCustomCakeProduct(product.id)) {
+        throw new PricingError("Recreate requests must use the custom-cake configurator.");
+      }
+      const reference = designSpecification.design_reference_slug
+        ? bySlug.get(designSpecification.design_reference_slug)
+        : undefined;
+      if (!reference || !isCakeDesignProduct(reference.id, reference.category_id)) {
+        throw new PricingError("Choose a valid cake design from the gallery.");
+      }
+      if (!designSpecification.colour_specification?.trim()) {
+        throw new PricingError("Specify the cake colours for your recreated design.");
+      }
+      if (!designSpecification.decoration_character?.trim()) {
+        throw new PricingError("Specify a decoration character or enter None.");
+      }
+    }
     const allProductGroups = groupsByProduct.get(product.id) ?? [];
     const requireCakeGroup = (
       rule: (typeof CUSTOM_CAKE_RULE_GROUPS)[keyof typeof CUSTOM_CAKE_RULE_GROUPS],
@@ -263,6 +292,9 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
     let optionsTotal = 0;
 
     for (const selection of request.choices) {
+      if (designSpecification?.mode === "recreate" && selection.group_key !== "size-layers") {
+        throw new PricingError("Recreate orders only allow size and layers, colour and decoration character.");
+      }
       const group = groupByKey.get(selection.group_key);
       if (!group) {
         throw new PricingError(
@@ -407,22 +439,11 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
     if (unitTotal < 0) throw new PricingError(`${product.name} is misconfigured.`);
     const lineTotal = unitTotal * request.quantity;
     const customCake = isCustomCakeProduct(product.id);
-    const depositPercent =
-      product.payment_rule === "deposit" && !customCake
-        ? (product.deposit_percent ?? null)
-        : null;
-    const depositCents =
-      product.payment_rule === "deposit"
-        ? (customCake ? CUSTOM_CAKE_MINIMUM_DEPOSIT_CENTS : product.deposit_cents)
-        : null;
-    const dueNow =
-      product.payment_rule === "deposit"
-        ? customCake
-          ? Math.min(lineTotal, CUSTOM_CAKE_MINIMUM_DEPOSIT_CENTS)
-          : depositPercent != null
-            ? Math.round((lineTotal * depositPercent) / 100)
-            : (product.deposit_cents ?? lineTotal) * request.quantity
-        : lineTotal;
+    // The universal 70% deposit is applied to all priced lines once the full
+    // merchandise subtotal is known in priceCart. Delivery remains separate.
+    const depositPercent = 70;
+    const depositCents = null;
+    const dueNow = lineTotal;
 
     const options = new Map<string, string[]>();
     for (const choice of snapshot) {
@@ -451,6 +472,7 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
         [...options].map(([label, choices]) => [label, choices.join(", ")]),
       ),
       notes: request.notes ?? null,
+      design_specification: designSpecification,
       lead_time: product.lead_time,
     };
   });
@@ -620,7 +642,7 @@ export async function priceCart(
     total_cents: total,
     due_now_cents: dueNow,
     balance_cents: Math.max(0, total - dueNow),
-    requires_deposit: lines.some((l) => isCustomCakeProduct(l.product_id)),
+    requires_deposit: lines.length > 0,
     payment_choice: paymentChoice,
   };
 }
