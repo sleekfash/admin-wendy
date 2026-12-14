@@ -71,7 +71,7 @@ function OrderPaymentPage() {
     : 0;
   const isExpired = Boolean(
     payment &&
-    (payment.expired || (payment.paymentStatus === "not_paid" && secondsRemaining <= 0)),
+    (payment.expired || (["not_paid", "partially_paid"].includes(payment.paymentStatus) && secondsRemaining <= 0)),
   );
   const countdown = [
     Math.floor(secondsRemaining / 3600),
@@ -157,12 +157,12 @@ function OrderPaymentPage() {
                 <p>Amount due now: <strong>{formatMoney(payment.dueNowCents)}</strong></p>
                 {payment.balanceCents > 0 && <p>Balance due later: {formatMoney(payment.balanceCents)}</p>}
                 <p className="capitalize">Payment status: {payment.paymentStatus.replaceAll("_", " ")}</p>
-                {payment.paymentStatus === "not_paid" && !isExpired && (
+                {["not_paid", "partially_paid"].includes(payment.paymentStatus) && !isExpired && (
                   <p className="text-sm font-semibold text-destructive">
                     Payment link expires in {countdown} · {new Date(payment.expiresAt).toLocaleString()}
                   </p>
                 )}
-                {payment.paymentStatus === "not_paid" && isExpired && (
+                {["not_paid", "partially_paid"].includes(payment.paymentStatus) && isExpired && (
                   <p role="alert" className="text-sm font-semibold text-destructive">
                     This payment link expired at {new Date(payment.expiresAt).toLocaleString()}.
                   </p>
