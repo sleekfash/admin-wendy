@@ -161,3 +161,14 @@ This section supersedes the earlier WB-A04 and 11 December payment notes where t
 - No Production or staging database rows, schema, credentials, orders, or payments were changed in this milestone. No browser checkout, test order, payment, or fulfilment action was performed.
 - Remaining gate: restore access to the staging organization/project and resolve the Free-plan quota without affecting Production; verify the project status and credentials; rehearse migration 15 with backup, targeted rollback and reapplication; then complete the deposit/full-payment checkout matrix and desktop/mobile browser checks. Only after that may migration 15 be considered for a separately approved Production execution. Migration 14 remains excluded.
 
+
+
+## 2026-12-14 — Universal deposit and cake-builder release
+- Implement universal 70% merchandise deposit, no minimum; delivery charged in full.
+- Record all confirmed instalments in `order_payments`; distinguish `partially_paid` from `paid`.
+- Build Your Cake uses the canonical custom-cake product.
+- Recreate permits only size/layers, colour specification and decoration character.
+- 6-inch single-layer choice is retired without deletion; stale cart requests rejected.
+- Staging migrations 16, 17 and 18 are required for universal deposits, payment ledger, partial-payment transitions and RPC fixes.
+- Migration 14 remains excluded.
+- Delivery distance bands are preloaded but distance mode must not be activated until the bakery origin postal code is verified.
