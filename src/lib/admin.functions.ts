@@ -46,15 +46,25 @@ async function expirePendingBalanceCardSessions(
     .select("id, stripe_session_id, amount_cents")
     .eq("order_id", orderId)
     .eq("provider", "stripe")
-    .eq("payment_status", "pending")
-    .not("stripe_session_id", "is", null);
+    .eq("payment_status", "pending");
   if (error) throw new Error(error.message);
   if (!pending?.length) return;
+  const creating = pending.filter((payment) => !payment.stripe_session_id);
+  for (const payment of creating) {
+    const { error: reservationError } = await db
+      .from("order_payments")
+      .update({ payment_status: "failed" })
+      .eq("id", payment.id)
+      .eq("payment_status", "pending");
+    if (reservationError) throw new Error(reservationError.message);
+  }
+  const openSessions = pending.filter((payment) => payment.stripe_session_id);
+  if (!openSessions.length) return;
   const secret = process.env["STRIPE_SECRET_KEY"];
   if (!secret) throw new Error("Cannot safely reconcile an open Stripe balance session.");
   const { default: Stripe } = await import("stripe");
   const stripe = new Stripe(secret, { httpClient: Stripe.createFetchHttpClient() });
-  for (const payment of pending) {
+  for (const payment of openSessions) {
     if (!payment.stripe_session_id) continue;
     const session = await stripe.checkout.sessions.retrieve(payment.stripe_session_id);
     if (session.status === "complete" && session.payment_status === "paid") {
