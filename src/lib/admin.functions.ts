@@ -262,6 +262,9 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
         );
       }
       if (data.payment_status === "paid") {
+        if (current.payment_status === "pending_verification" && current.amount_paid_cents > 0) {
+          throw new Error("Enter the actual verified balance amount in Record a verified payment.");
+        }
         await expirePendingBalanceCardSessions(db, data.id);
         const amount = current.amount_paid_cents > 0 ? current.balance_cents : current.due_now_cents;
         if (amount <= 0) throw new Error("There is no outstanding payment to record.");
@@ -332,8 +335,8 @@ export const adminRecordOrderPayment = createServerFn({ method: "POST" })
     if (current.status === "cancelled" || ["refunded", "paid"].includes(current.payment_status)) {
       throw new Error("This order cannot accept another payment.");
     }
-    if (current.payment_status === "pending_verification" || current.payment_status === "pending") {
-      throw new Error("Resolve the pending payment verification before recording another instalment.");
+    if (current.payment_status === "pending") {
+      throw new Error("Wait for the Stripe payment to finish before recording another instalment.");
     }
     await expirePendingBalanceCardSessions(db, data.id);
     if (data.amount_cents > current.balance_cents) {
@@ -346,9 +349,13 @@ export const adminRecordOrderPayment = createServerFn({ method: "POST" })
       _provider: data.provider,
       _idempotency_key: idempotencyKey,
       _provider_reference: data.provider_reference || null,
-      _metadata: { source: "admin-recorded-payment" },
+      _metadata: { source: "admin-recorded-payment", slip_path: current.payment_status === "pending_verification" ? (await db.from("orders").select("slip_path").eq("id", data.id).single()).data?.slip_path ?? null : null },
     });
     if (paymentError) throw new Error(paymentError.message);
+    if (current.payment_status === "pending_verification") {
+      const { error: resetSlipError } = await db.from("orders").update({ slip_path: null }).eq("id", data.id);
+      if (resetSlipError) throw new Error(resetSlipError.message);
+    }
     return { ok: true as const, result };
   });
 /**
