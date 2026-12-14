@@ -180,6 +180,7 @@ export function AddToBasket({
           <button
             type="button"
             className="rounded-sm border border-input px-4 py-2 text-sm font-semibold"
+            hidden={recreate}
             aria-expanded={customizing}
             aria-controls={
               visibleGroups.length
@@ -190,7 +191,7 @@ export function AddToBasket({
           >
             Customize this cake
           </button>
-          <div id={customizationId} hidden={!customizing} className="space-y-3">
+          <div id={customizationId} hidden={!customizing || recreate} className="space-y-3">
             {tierChoices.length > 0 && (
               <details className="rounded-md border border-input bg-background p-3 text-sm">
                 <summary className="cursor-pointer font-semibold">Extra tiers</summary>
@@ -251,6 +252,33 @@ export function AddToBasket({
               </details>
             )}
           </div>
+        </div>
+      )}
+
+      {recreate && customCake && (
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <label className="block text-sm font-semibold">
+            Colour specification
+            <input
+              required
+              maxLength={160}
+              value={colourSpecification}
+              onChange={(event) => setColourSpecification(event.target.value)}
+              placeholder="e.g. ivory, dusty pink and champagne gold"
+              className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm font-normal"
+            />
+          </label>
+          <label className="block text-sm font-semibold">
+            Decoration character
+            <input
+              required
+              maxLength={120}
+              value={decorationCharacter}
+              onChange={(event) => setDecorationCharacter(event.target.value)}
+              placeholder="Enter a character or type None"
+              className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm font-normal"
+            />
+          </label>
         </div>
       )}
 
