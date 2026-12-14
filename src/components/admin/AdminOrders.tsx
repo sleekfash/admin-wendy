@@ -52,6 +52,23 @@ function paymentTone(status: string) {
   return "destructive" as const;
 }
 
+function designSpecificationSummary(value: unknown): string | null {
+  if (!value || typeof value !== "object") return null;
+  const spec = value as {
+    mode?: string;
+    design_reference_slug?: string;
+    colour_specification?: string;
+    decoration_character?: string;
+  };
+  const parts = [
+    spec.mode === "recreate" ? "Recreate" : spec.mode === "build" ? "Build" : "",
+    spec.design_reference_slug ? "Reference: " + spec.design_reference_slug : "",
+    spec.colour_specification ? "Colours: " + spec.colour_specification : "",
+    spec.decoration_character ? "Character: " + spec.decoration_character : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
+}
+
 export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }) {
   const listOrders = useServerFn(adminListOrders);
   const updateOrder = useServerFn(adminUpdateOrder);
@@ -426,6 +443,11 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                         {item.quantity} × {item.name}
                         {item.notes && (
                           <span className="block text-xs text-muted-foreground">{item.notes}</span>
+                        )}
+                        {designSpecificationSummary(item.design_specification) && (
+                          <span className="block text-xs text-muted-foreground">
+                            {designSpecificationSummary(item.design_specification)}
+                          </span>
                         )}
                         {Array.isArray(item.options_snapshot) &&
                           item.options_snapshot.length > 0 && (
