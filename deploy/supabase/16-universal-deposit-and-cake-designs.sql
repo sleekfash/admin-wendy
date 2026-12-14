@@ -61,6 +61,24 @@ CREATE TABLE IF NOT EXISTS public.order_payments (
 CREATE INDEX IF NOT EXISTS order_payments_order_created_idx
   ON public.order_payments (order_id, created_at DESC);
 
+-- Preload the published one-way Etobicoke delivery bands. Keep the existing
+-- delivery_mode and origin postal code unchanged until an administrator verifies
+-- the bakery's actual origin postal code and enables distance pricing.
+UPDATE public.settings
+SET delivery_distance_config = jsonb_build_object(
+  'bands', jsonb_build_array(
+    jsonb_build_object('max_km', 15, 'fee_cents', 2500),
+    jsonb_build_object('max_km', 20, 'fee_cents', 3000),
+    jsonb_build_object('max_km', 25, 'fee_cents', 3500),
+    jsonb_build_object('max_km', 30, 'fee_cents', 4000),
+    jsonb_build_object('max_km', 35, 'fee_cents', 4500),
+    jsonb_build_object('max_km', 40, 'fee_cents', 5500),
+    jsonb_build_object('max_km', 45, 'fee_cents', 6000),
+    jsonb_build_object('max_km', 50, 'fee_cents', 6500)
+  )
+)
+WHERE delivery_mode <> 'distance' OR delivery_distance_config IS NULL;
+
 -- Retire only the 6-inch single-layer choice. Keep the row so historical order
 -- snapshots and any pre-existing references remain valid.
 UPDATE public.product_option_choices
