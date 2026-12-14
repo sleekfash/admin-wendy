@@ -19,9 +19,13 @@ import {
 } from "@/components/ui/accordion";
 
 export const Route = createFileRoute("/menu/$slug")({
-  validateSearch: (search: Record<string, unknown>): { design?: string } => {
+  validateSearch: (search: Record<string, unknown>): { design?: string; mode?: "build" | "recreate" } => {
     const design = search["design"];
-    return typeof design === "string" && /^[a-z0-9-]{2,120}$/.test(design) ? { design } : {};
+    const mode = search["mode"];
+    return {
+      ...(typeof design === "string" && /^[a-z0-9-]{2,120}$/.test(design) ? { design } : {}),
+      ...(mode === "build" || mode === "recreate" ? { mode } : {}),
+    };
   },
   loader: async ({ params, context }) => {
     const catalog = await context.queryClient.ensureQueryData(catalogQueryOptions);
@@ -167,7 +171,7 @@ function ProductPage() {
                     <Link
                       to="/menu/$slug"
                       params={{ slug: CUSTOM_CAKE_PRODUCT_SLUG }}
-                      search={{ design: product.slug }}
+                      search={{ design: product.slug, mode: "recreate" }}
                       className="inline-block rounded-sm border border-input px-5 py-3 text-sm font-semibold"
                     >
                       Recreate this design
@@ -175,7 +179,7 @@ function ProductPage() {
                     <Link
                       to="/menu/$slug"
                       params={{ slug: CUSTOM_CAKE_PRODUCT_SLUG }}
-                      search={{ design: product.slug }}
+                      search={{ design: product.slug, mode: "build" }}
                       className="inline-block rounded-sm bg-primary px-5 py-3 text-sm font-semibold"
                     >
                       Customize this design
@@ -191,6 +195,7 @@ function ProductPage() {
                     key={selectedDesign?.id ?? product.id}
                     product={product}
                     design={selectedDesign}
+                    mode={search.mode ?? "build"}
                   />
                 </>
               )}
@@ -221,9 +226,7 @@ function ProductPage() {
               <AccordionItem value="terms">
                 <AccordionTrigger>Ordering terms</AccordionTrigger>
                 <AccordionContent>
-                  Everyday items are paid in full. Custom cakes require the deposit shown when
-                  ordering, with the balance due before pickup or delivery. Your date is held after
-                  payment is confirmed.
+                  All products require a 70% deposit at checkout, or you may pay in full. Delivery is collected in full. Any remaining product balance is due before pickup or delivery. Your date is held after the required payment is confirmed.
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="pickup">
