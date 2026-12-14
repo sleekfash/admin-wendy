@@ -70,7 +70,7 @@ function PoliciesPage() {
                     <li>
                       Custom cakes require at least two weeks&rsquo; notice.
                     </li>
-                    <li>All products require a 70% deposit at checkout, or customers may choose to pay in full. Delivery fees are collected in full at checkout.</li>
+                    <li>All products require a 70% deposit at checkout, with no minimum, or customers may choose to pay in full. Delivery fees are collected in full at checkout.</li>
                     <li>
                       A 70% deposit is calculated on the full merchandise subtotal after selected sizes, layers, finishes and extras are priced. There is no minimum deposit. Delivery is collected in full. The remaining 30% of merchandise costs is due before pickup or delivery.
                     </li>
@@ -124,13 +124,10 @@ function PoliciesPage() {
                       shared after the order is confirmed.
                     </li>
                     <li>
-                      Delivery starts at $30 within the configured Etobicoke postal zones and $35
-                      across the configured Greater Toronto Area postal zones; the exact fee is
-                      confirmed at checkout from the destination postal code.
+                      Delivery is priced by one-way driving distance from Etobicoke; each fee covers the full round trip: up to 15 km $25, 16–20 km $30, 21–25 km $35, 26–30 km $40, 31–35 km $45, 36–40 km $55, 41–45 km $60, and 46–50 km $65. Please contact Wendy for destinations over 50 km.
                     </li>
                     <li>
-                      Enter the destination postal code at checkout. If the address is outside the
-                      available zones, choose pickup instead.
+                      Enter the destination postal code at checkout to calculate the one-way distance. Addresses beyond 50 km require a manual delivery quote.
                     </li>
                   </ul>
                 </div>
