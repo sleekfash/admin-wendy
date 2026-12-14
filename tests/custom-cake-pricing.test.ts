@@ -29,11 +29,12 @@ const groups = Object.values(CUSTOM_CAKE_RULE_GROUPS).map((rule) => ({
       : [],
 }));
 
-test("custom cake advertises exactly nine approved size/layer prices", () => {
+test("custom cake advertises eight available size/layer prices after retiring 6-inch single-layer", () => {
   const sizes = directCakeSizes(product, groups);
-  assert.equal(sizes.length, 9);
-  assert.deepEqual(Object.fromEntries(sizes.map(({ key, price_cents }) => [key, price_cents])), prices);
-  assert.equal(sizes.some(({ key }) => key === "6-inch-1-layer"), true);
+  const expected = Object.fromEntries(Object.entries(prices).filter(([key]) => key !== "6-inch-1-layer"));
+  assert.equal(sizes.length, 8);
+  assert.deepEqual(Object.fromEntries(sizes.map(({ key, price_cents }) => [key, price_cents])), expected);
+  assert.equal(sizes.some(({ key }) => key === "6-inch-1-layer"), false);
 });
 
 test("size price is the complete starting amount, subject to the buttercream minimum", () => {
@@ -52,7 +53,7 @@ test("incomplete custom cake pricing rules fail closed", () => {
   assert.deepEqual(directCakeSizes(product, groups.filter((g) => g.key !== "size-layers")), []);
 });
 
-test("canonical cake repair migration sets the authoritative base and nine prices", () => {
+test("canonical cake repair sets all authoritative prices and follow-up migration retires first-layer option", () => {
   const sql = readFileSync(
     new URL("../deploy/supabase/15-canonical-cake-pricing-fix.sql", import.meta.url),
     "utf8",
