@@ -28,7 +28,7 @@ jobs:
           bun test tests/minimal-checkout.test.ts
           bun test tests/payment-selection.test.ts
           bun test tests/custom-cake-minimum-price.test.ts
-          node scripts/test-pricing-reconciliation.mjs
+          SUPABASE_URL=http://127.0.0.1 SUPABASE_ANON_KEY=unit-test-only node scripts/test-pricing-reconciliation.mjs
           node --experimental-strip-types --test tests/order-access.test.ts
           node --experimental-strip-types --test tests/staging-preflight.test.ts
       - name: Run type check
