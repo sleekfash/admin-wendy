@@ -84,6 +84,13 @@ export function CartDrawer({ className = "" }: { className?: string }) {
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-display text-base">{item.name}</p>
+                      {item.design_specification && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {item.design_specification.mode === "recreate" ? "Recreate" : "Build your cake"}
+                          {item.design_specification.colour_specification ? " · " + item.design_specification.colour_specification : ""}
+                          {item.design_specification.decoration_character ? " · " + item.design_specification.decoration_character : ""}
+                        </p>
+                      )}
                       {Object.entries(item.options).length > 0 && (
                         <p className="truncate text-xs text-muted-foreground">
                           {Object.entries(item.options)
