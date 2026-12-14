@@ -292,7 +292,7 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                       );
                 const paymentMoves: PaymentStatus[] = stripeManaged
                   ? []
-                  : nextPaymentStatuses(o.payment_status).filter((status) => status !== "partially_paid");
+                  : nextPaymentStatuses(o.payment_status).filter((status) => status !== "partially_paid" && !(o.payment_status === "partially_paid" && status === "paid"));
                 return (
                   <TableRow key={o.id} className={busy ? "opacity-60" : undefined}>
                     <TableCell className="font-medium">{o.reference}</TableCell>
