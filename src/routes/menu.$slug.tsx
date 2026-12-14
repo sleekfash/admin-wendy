@@ -232,9 +232,7 @@ function ProductPage() {
               <AccordionItem value="pickup">
                 <AccordionTrigger>Pickup &amp; delivery</AccordionTrigger>
                 <AccordionContent>
-                  Pickup is in Etobicoke, Toronto; the exact address is sent once your date is
-                  confirmed. Delivery is $30 in Etobicoke or $35 in covered GTA postal zones and is
-                  confirmed from your postal code at checkout.
+                  Pickup is free in Etobicoke, Toronto; the exact address is sent once your date is confirmed. Delivery is based on one-way driving distance from Etobicoke, covers the round trip and is collected in full at checkout. Destinations over 50 km require a manual quote.
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="policies">
