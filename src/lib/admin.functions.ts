@@ -322,7 +322,7 @@ export const adminRecordOrderPayment = createServerFn({ method: "POST" })
     id: z.string().uuid(),
     amount_cents: z.number().int().positive().max(10_000_000),
     provider: z.enum(["bank_transfer", "manual", "cash"]),
-    provider_reference: z.string().trim().max(120).optional(),
+    provider_reference: z.string().trim().min(1).max(120),
   }).parse(input))
   .handler(async ({ data, context }) => {
     await assertStaff(context);
@@ -343,13 +343,13 @@ export const adminRecordOrderPayment = createServerFn({ method: "POST" })
     if (data.amount_cents > current.balance_cents) {
       throw new Error("The payment amount exceeds the outstanding balance.");
     }
-    const idempotencyKey = "admin-record:" + data.id + ":" + current.amount_paid_cents + ":" + data.amount_cents;
+    const idempotencyKey = "admin-record:" + data.id + ":" + data.provider + ":" + data.provider_reference.trim().toLowerCase();
     const { data: result, error: paymentError } = await db.rpc("record_order_payment", {
       _order_id: data.id,
       _amount_cents: data.amount_cents,
       _provider: data.provider,
       _idempotency_key: idempotencyKey,
-      _provider_reference: data.provider_reference || null,
+      _provider_reference: data.provider_reference.trim(),
       _metadata: { source: "admin-recorded-payment", slip_path: current.payment_status === "pending_verification" ? current.slip_path : null },
     });
     if (paymentError) throw new Error(paymentError.message);
