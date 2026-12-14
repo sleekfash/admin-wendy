@@ -70,6 +70,12 @@ type SubmittedOrder = {
     deposit_percent: number | null;
     deposit_cents: number | null;
     options: Record<string, string>;
+    design_specification?: {
+      mode: "build" | "recreate";
+      design_reference_slug?: string;
+      colour_specification?: string;
+      decoration_character?: string;
+    } | null;
   }[];
 };
 
@@ -141,7 +147,16 @@ function CheckoutPage() {
         line.payment_rule === "deposit"
           ? `; ${line.deposit_percent ?? 70}% deposit ${formatMoney(line.line_due_now_cents)} due now`
           : "";
-      return `• ${line.quantity} × ${line.name}${opts ? ` (${opts})` : ""} — ${formatMoney(line.line_total_cents)}${deposit}`;
+      const spec = line.design_specification;
+      const designDetails = spec
+        ? [
+            spec.mode === "recreate" ? "Recreate request" : "Build your cake",
+            spec.design_reference_slug ? `Reference: ${spec.design_reference_slug}` : "",
+            spec.colour_specification ? `Colours: ${spec.colour_specification}` : "",
+            spec.decoration_character ? `Character: ${spec.decoration_character}` : "",
+          ].filter(Boolean).join("; ")
+        : "";
+      return `• ${line.quantity} × ${line.name}${opts ? ` (${opts})` : ""} — ${formatMoney(line.line_total_cents)}${deposit}${designDetails ? `\n  ${designDetails}` : ""}`;
     });
     const body = [
       `Hi Wendy, here is my order ${order.reference}.`,
@@ -154,7 +169,7 @@ function CheckoutPage() {
         ? `Balance due before pickup or delivery: ${formatMoney(order.balanceCents)}`
         : "No remaining balance after the due-now payment.",
       order.deliveryFeeCents > 0
-        ? `Delivery fee included: ${formatMoney(order.deliveryFeeCents)}`
+        ? `Delivery fee (paid in full): ${formatMoney(order.deliveryFeeCents)}`
         : "",
       `Name: ${form.customer_name}`,
       `Phone: ${form.phone}`,
