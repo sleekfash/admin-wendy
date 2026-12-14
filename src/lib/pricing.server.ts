@@ -295,6 +295,9 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
     let optionsTotal = 0;
 
     for (const selection of request.choices) {
+      if (selection.group_key === "size-layers" && selection.choice_key === "6-inch-1-layer") {
+        throw new PricingError("The 6-inch single-layer cake option is no longer available.");
+      }
       if (designSpecification?.mode === "recreate" && selection.group_key !== "size-layers") {
         throw new PricingError("Recreate orders only allow size and layers, colour and decoration character.");
       }
