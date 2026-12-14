@@ -119,9 +119,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const add = useCallback((item: CartItem) => {
     setItems((current) => {
-      const key = JSON.stringify([item.slug, item.options, item.notes ?? ""]);
+      const key = JSON.stringify([item.slug, item.options, item.notes ?? "", item.design_specification ?? null]);
       const idx = current.findIndex(
-        (c) => JSON.stringify([c.slug, c.options, c.notes ?? ""]) === key,
+        (c) => JSON.stringify([c.slug, c.options, c.notes ?? "", c.design_specification ?? null]) === key,
       );
       if (idx >= 0) {
         const next = [...current];
