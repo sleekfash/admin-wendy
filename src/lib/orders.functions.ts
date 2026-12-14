@@ -142,7 +142,7 @@ export const getTransferPayment = createServerFn({ method: "POST" })
     const { verifyOrderPaymentAccess } = await import("@/lib/order-access.server");
     const { data: order } = await supabaseAdmin
       .from("orders")
-      .select("id, reference, checkout_method, payment_status, status, total_cents, due_now_cents, balance_cents, slip_path, payment_link_expires_at")
+      .select("id, reference, checkout_method, payment_status, status, total_cents, due_now_cents, balance_cents, amount_paid_cents, slip_path, payment_link_expires_at")
       .eq("reference", data.reference)
       .maybeSingle();
     if (!order || order.checkout_method !== "bank_transfer" ||
@@ -150,16 +150,15 @@ export const getTransferPayment = createServerFn({ method: "POST" })
         !verifyOrderPaymentAccess(order.id, order.reference, data.access, order.payment_link_expires_at)) {
       throw new Error("This payment link is invalid. Please use the link from your order confirmation.");
     }
-    const expired =
-      order.payment_status === "not_paid" &&
-      Date.parse(order.payment_link_expires_at) <= Date.now();
+    const canPay = ["not_paid", "partially_paid"].includes(order.payment_status);
+    const expired = canPay && Date.parse(order.payment_link_expires_at) <= Date.now();
     let bank: {
       bank_account_name: string;
       bank_account_number: string;
       bank_name: string;
       bank_note: string | null;
     } | null = null;
-    if (order.payment_status === "not_paid" && !expired) {
+    if (canPay && !expired) {
       const { data: settings, error } = await supabaseAdmin
         .from("settings")
         .select("bank_account_name, bank_account_number, bank_name, bank_note")
@@ -178,7 +177,7 @@ export const getTransferPayment = createServerFn({ method: "POST" })
       expired,
       bank,
       totalCents: order.total_cents,
-      dueNowCents: order.due_now_cents,
+      dueNowCents: order.amount_paid_cents > 0 ? order.balance_cents : order.due_now_cents,
       balanceCents: order.balance_cents,
       slipUploaded: Boolean(order.slip_path),
     };
@@ -246,7 +245,7 @@ export const submitTransferReceipt = createServerFn({ method: "POST" })
         payment_status: "pending_verification",
       })
       .eq("id", order.id)
-      .eq("payment_status", "not_paid")
+      .in("payment_status", ["not_paid", "partially_paid"])
       .neq("status", "cancelled")
       .is("slip_path", null)
       .select("id")
