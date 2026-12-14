@@ -136,7 +136,7 @@ export async function createPricedOrder(
       balance_cents: cart.balance_cents,
       delivery_postal_code: cart.delivery.postal_code,
       delivery_snapshot: cart.delivery,
-      deposit_percent: 70,
+      deposit_percent: cart.payment_choice === "deposit" ? 70 : null,
       has_quote_items: false,
       status: "new",
       checkout_method: meta.checkout_method,
