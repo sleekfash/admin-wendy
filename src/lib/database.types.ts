@@ -13,6 +13,8 @@ type AddFields<
 };
 
 type DepositPercentRow = { deposit_percent: number | null };
+type AmountPaidRow = { amount_paid_cents: number };
+type DesignSpecificationRow = { design_specification: import("@/integrations/supabase/types").Json };
 type DepositPercentWrite = { deposit_percent?: number | null };
 type CakeMinimums = {
   buttercream_minimum_cents: number | null;
@@ -50,7 +52,7 @@ export type AppDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Tables"> & {
     Tables: Omit<
       GeneratedTables,
-      "products" | "product_option_groups" | "orders" | "order_items" | "testimonials"
+      "products" | "product_option_groups" | "orders" | "order_items" | "testimonials" | "order_payments"
     > & {
       products: AddFields<
         GeneratedTables["products"],
@@ -62,11 +64,17 @@ export type AppDatabase = Omit<Database, "public"> & {
         MultipleRow,
         MultipleWrite
       >;
-      orders: AddFields<GeneratedTables["orders"], DepositPercentRow, DepositPercentWrite>;
+      orders: AddFields<GeneratedTables["orders"], DepositPercentRow & AmountPaidRow, DepositPercentWrite & { amount_paid_cents?: number }>;
+      order_payments: {
+        Row: { id: string; order_id: string; amount_cents: number; provider: string; payment_status: string; provider_reference: string | null; idempotency_key: string; stripe_session_id: string | null; metadata: import("@/integrations/supabase/types").Json; created_at: string; paid_at: string | null };
+        Insert: { id?: string; order_id: string; amount_cents: number; provider: string; payment_status?: string; provider_reference?: string | null; idempotency_key: string; stripe_session_id?: string | null; metadata?: import("@/integrations/supabase/types").Json; created_at?: string; paid_at?: string | null };
+        Update: Partial<{ amount_cents: number; provider: string; payment_status: string; provider_reference: string | null; idempotency_key: string; stripe_session_id: string | null; metadata: import("@/integrations/supabase/types").Json; paid_at: string | null }>;
+        Relationships: [];
+      };
       order_items: AddFields<
         GeneratedTables["order_items"],
-        DepositPercentRow,
-        DepositPercentWrite
+        DepositPercentRow & DesignSpecificationRow,
+        DepositPercentWrite & { design_specification?: import("@/integrations/supabase/types").Json }
       >;
       testimonials: TestimonialTable;
     };
