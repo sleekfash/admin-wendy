@@ -637,8 +637,8 @@ export async function priceCart(
 
   const subtotal = lines.reduce((n, l) => n + l.line_total_cents, 0);
   const total = subtotal + delivery.fee_cents;
-  // Delivery and non-custom products remain payable in full when a cake
-  // deposit is selected.
+  // Delivery is always payable in full. The 70% policy applies to
+  // the complete merchandise subtotal across every product category.
   const dueNow = lines.reduce((n, l) => n + l.line_due_now_cents, 0) + delivery.fee_cents;
 
   return {
