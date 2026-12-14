@@ -209,6 +209,25 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
             }
 
             if (event.type === "charge.refunded") {
+              if (!intent) return new Response("unknown payment", { status: 200 });
+              const { data: paymentEntry, error: paymentLookupError } = await supabaseAdmin
+                .from("order_payments")
+                .select("id, payment_status")
+                .eq("order_id", order.id)
+                .eq("provider", "stripe")
+                .eq("provider_reference", intent)
+                .maybeSingle();
+              if (paymentLookupError) throw paymentLookupError;
+              if (!paymentEntry) {
+                if (["pending", "not_paid", "pending_verification"].includes(order.payment_status)) {
+                  throw new Error("Stripe refund arrived before its payment ledger entry; retry required.");
+                }
+                return new Response("unknown payment", { status: 200 });
+              }
+              if (paymentEntry.payment_status === "refunded") return new Response("ok", { status: 200 });
+              if (paymentEntry.payment_status !== "succeeded") {
+                throw new Error("Stripe refund cannot be reconciled until the payment is confirmed.");
+              }
               const { error: refundError } = await supabaseAdmin.rpc("refund_order_payment", {
                 _order_id: order.id,
                 _provider_reference: intent,
