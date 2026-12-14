@@ -8,6 +8,7 @@ import { CartDrawer } from "@/components/site/CartDrawer";
 const NAV = [
   { to: "/", label: "Back to bakery" },
   { to: "/menu", label: "Cake Designs", category: undefined },
+  { to: "/build-your-cake", label: "Build Your Cake" },
   { to: "/pricing", label: "Pricing" },
   { to: "/about", label: "Our story" },
 ] as const;
@@ -57,10 +58,10 @@ export function SiteHeader() {
             ))}
             <CartDrawer />
             <Link
-              to="/menu"
+              to="/build-your-cake"
               className="rounded-sm bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              Start an order
+              Build your cake
             </Link>
           </nav>
 
@@ -141,11 +142,11 @@ export function SiteHeader() {
           </nav>
           <div className="mt-auto flex flex-col gap-3 pb-4 pt-6">
             <Link
-              to="/menu"
+              to="/build-your-cake"
               onClick={() => setOpen(false)}
               className="rounded-sm bg-primary px-4 py-3 text-center text-sm font-semibold text-primary-foreground"
             >
-              Start an order
+              Build your cake
             </Link>
             <a
               href={contact.whatsapp}
