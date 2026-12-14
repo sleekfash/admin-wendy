@@ -70,9 +70,8 @@ function PoliciesPage() {
                     <li>
                       Custom cakes require at least two weeks&rsquo; notice.
                     </li>
-                    <li>All products require a 70% deposit at checkout, with no minimum, or customers may choose to pay in full. Delivery fees are collected in full at checkout.</li>
                     <li>
-                      A 70% deposit is calculated on the full merchandise subtotal after selected sizes, layers, finishes and extras are priced. There is no minimum deposit. Delivery is collected in full. The remaining 30% of merchandise costs is due before pickup or delivery.
+                      Customers pay exactly 70% of the full merchandise subtotal at checkout, with no minimum, or may choose to pay in full. Delivery is collected in full at checkout. The remaining 30% of merchandise costs is due before pickup or delivery.
                     </li>
                     <li>
                       A date is held only after the required payment is confirmed. Submitting an
