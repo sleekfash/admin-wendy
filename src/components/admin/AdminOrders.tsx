@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { FileText, Loader2, Search } from "lucide-react";
-import { adminListOrders, adminSlipUrl, adminUpdateOrder, adminRenewTransferPaymentLink } from "@/lib/admin.functions";
+import { adminListOrders, adminSlipUrl, adminUpdateOrder, adminRenewTransferPaymentLink, adminRecordOrderPayment } from "@/lib/admin.functions";
 import {
   ORDER_STATUSES,
   PAYMENT_STATUSES,
@@ -47,6 +47,7 @@ type OrderRow = Awaited<ReturnType<typeof adminListOrders>>[number];
 function paymentTone(status: string) {
   if (status === "paid") return "default" as const;
   if (status === "refunded") return "outline" as const;
+  if (status === "partially_paid") return "secondary" as const;
   if (status === "pending_verification") return "secondary" as const;
   return "destructive" as const;
 }
@@ -56,6 +57,7 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
   const updateOrder = useServerFn(adminUpdateOrder);
   const slipUrl = useServerFn(adminSlipUrl);
   const renewTransferLink = useServerFn(adminRenewTransferPaymentLink);
+  const recordOrderPayment = useServerFn(adminRecordOrderPayment);
   const queryClient = useQueryClient();
 
   const { data, isPending, isError, error, refetch } = useQuery({
@@ -69,6 +71,9 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
   const [paymentFilter, setPaymentFilter] = useState<PaymentStatus | "all">("all");
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [recordAmount, setRecordAmount] = useState("");
+  const [recordProvider, setRecordProvider] = useState<"bank_transfer" | "manual" | "cash">("bank_transfer");
+  const [recordReference, setRecordReference] = useState("");
 
   const mutate = useMutation({
     mutationFn: (input: { id: string; status?: OrderStatus; payment_status?: PaymentStatus }) => {
@@ -81,6 +86,18 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
     },
     onError: (e: Error) => toast.error(e.message),
     onSettled: () => setPendingId(null),
+  });
+
+  const recordPaymentMutation = useMutation({
+    mutationFn: (input: { id: string; amount_cents: number; provider: "bank_transfer" | "manual" | "cash"; provider_reference?: string }) =>
+      recordOrderPayment({ data: input }),
+    onSuccess: () => {
+      toast.success("Payment recorded and order balance recalculated.");
+      setRecordAmount("");
+      setRecordReference("");
+      void queryClient.invalidateQueries({ queryKey: ["admin"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
   });
 
   async function openSlip(order: OrderRow) {
@@ -243,11 +260,11 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                   stripeManaged && o.payment_status === "pending"
                     ? []
                     : nextOrderStatuses(o.status).filter(
-                        (status) => status !== "confirmed" || o.payment_status === "paid",
+                        (status) => status !== "confirmed" || ["paid", "partially_paid"].includes(o.payment_status),
                       );
                 const paymentMoves: PaymentStatus[] = stripeManaged
                   ? []
-                  : nextPaymentStatuses(o.payment_status);
+                  : nextPaymentStatuses(o.payment_status).filter((status) => status !== "partially_paid");
                 return (
                   <TableRow key={o.id} className={busy ? "opacity-60" : undefined}>
                     <TableCell className="font-medium">{o.reference}</TableCell>
@@ -444,8 +461,8 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                     <span>{formatMoney(selected.total_cents)}</span>
                   </p>
                   <p className="flex justify-between">
-                    <span>Paid now</span>
-                    <span>{formatMoney(selected.due_now_cents)}</span>
+                    <span>Paid to date</span>
+                    <span>{formatMoney(selected.amount_paid_cents)}</span>
                   </p>
                   {selected.balance_cents > 0 && (
                     <p className="flex justify-between text-muted-foreground">
@@ -453,6 +470,59 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                       <span>{formatMoney(selected.balance_cents)}</span>
                     </p>
                   )}
+                  {selected.balance_cents > 0 &&
+                    selected.status !== "cancelled" &&
+                    !["pending", "pending_verification"].includes(selected.payment_status) && (
+                      <div className="mt-4 space-y-3 rounded-lg border border-border p-3">
+                        <h4 className="font-semibold">Record a verified payment</h4>
+                        <label className="block text-xs font-medium">
+                          Amount received (CAD)
+                          <Input
+                            className="mt-1"
+                            type="number"
+                            min="0.01"
+                            max={(selected.balance_cents / 100).toFixed(2)}
+                            step="0.01"
+                            value={recordAmount}
+                            onChange={(event) => setRecordAmount(event.target.value)}
+                            placeholder="e.g. 60.00"
+                          />
+                        </label>
+                        <label className="block text-xs font-medium">
+                          Payment method
+                          <select
+                            value={recordProvider}
+                            onChange={(event) => setRecordProvider(event.target.value as "bank_transfer" | "manual" | "cash")}
+                            className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                          >
+                            <option value="bank_transfer">Bank transfer</option>
+                            <option value="cash">Cash</option>
+                            <option value="manual">Other verified payment</option>
+                          </select>
+                        </label>
+                        <label className="block text-xs font-medium">
+                          Payment reference (optional)
+                          <Input
+                            className="mt-1"
+                            value={recordReference}
+                            maxLength={120}
+                            onChange={(event) => setRecordReference(event.target.value)}
+                          />
+                        </label>
+                        <Button
+                          size="sm"
+                          disabled={recordPaymentMutation.isPending || !Number.isFinite(Number(recordAmount)) || Number(recordAmount) <= 0 || Math.round(Number(recordAmount) * 100) > selected.balance_cents}
+                          onClick={() => recordPaymentMutation.mutate({
+                            id: selected.id,
+                            amount_cents: Math.round(Number(recordAmount) * 100),
+                            provider: recordProvider,
+                            provider_reference: recordReference.trim() || undefined,
+                          })}
+                        >
+                          {recordPaymentMutation.isPending ? "Recording…" : "Record payment"}
+                        </Button>
+                      </div>
+                    )}
                 </div>
               </div>
 
