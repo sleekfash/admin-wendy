@@ -191,9 +191,6 @@ function PricingPage() {
               <h2 className="font-display text-2xl">How the money works</h2>
               <ul className="mt-5 space-y-4 text-sm text-muted-foreground">
                 <li>
-                  <strong className="text-foreground">70% deposit or pay in full</strong> for all products.
-                </li>
-                <li>
                   <strong className="text-foreground">All products require a 70% deposit</strong>{" "}
                   with no minimum. Delivery is collected in full. The remaining 30% of merchandise costs is due before pickup or delivery.
                 </li>
