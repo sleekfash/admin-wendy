@@ -29,18 +29,6 @@ function planCheckoutUpdate(
   }
   return { payment_status: "expired" };
 }
-function planRefundUpdate(order: StripeOrder): StripeOrderPatch | null {
-  if (order.payment_status === "refunded") return null;
-  if (order.payment_status !== "paid" && order.payment_status !== "partially_paid") {
-    // Stripe can deliver related event types out of order. A 500 makes it retry
-    // after checkout.session.completed has persisted the paid transition.
-    throw new Error(`Refund arrived while payment was ${order.payment_status}.`);
-  }
-  if (!nextPaymentStatuses(order.payment_status).includes("refunded")) {
-    throw new Error(`Invalid payment transition from ${order.payment_status} to refunded.`);
-  }
-  return { payment_status: "refunded" };
-}
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -104,7 +92,7 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
             ? charge.payment_intent
             : (charge.payment_intent?.id ?? null)
           : null;
-        const metadataOrderId = charge?.metadata?.["order_id"] ?? null;
+        const metadataOrderId = charge?.metadata?.["order_id"] ?? session?.metadata?.["order_id"] ?? null;
         const objectId = session?.id ?? charge?.id ?? "unknown";
 
         try {
@@ -121,6 +109,15 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
                 .maybeSingle();
               if (result.error) throw result.error;
               order = result.data;
+              if (!order && metadataOrderId && UUID_PATTERN.test(metadataOrderId)) {
+                const byMetadata = await supabaseAdmin
+                  .from("orders")
+                  .select("id, status, payment_status, payment_provider, stripe_session_id")
+                  .eq("id", metadataOrderId)
+                  .maybeSingle();
+                if (byMetadata.error) throw byMetadata.error;
+                order = byMetadata.data;
+              }
             } else {
               if (intent) {
                 const result = await supabaseAdmin
@@ -192,17 +189,22 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
               return new Response("ok", { status: 200 });
             }
 
-            let patch: StripeOrderPatch | null;
             if (event.type === "charge.refunded") {
-              patch = planRefundUpdate(order);
-            } else {
-              patch = planCheckoutUpdate(
-                order,
-                event.type,
-                event.data.object as import("stripe").Stripe.Checkout.Session,
-                paidAt,
-              );
+              const { error: refundError } = await supabaseAdmin.rpc("refund_order_payment", {
+                _order_id: order.id,
+                _provider_reference: intent,
+                _idempotency_key: event.id,
+              });
+              if (refundError) throw refundError;
+              return new Response("ok", { status: 200 });
             }
+
+            const patch = planCheckoutUpdate(
+              order,
+              event.type,
+              event.data.object as import("stripe").Stripe.Checkout.Session,
+              paidAt,
+            );
             if (!patch) return new Response("ok", { status: 200 });
 
             const { data: updated, error: updateError } = await supabaseAdmin
@@ -214,17 +216,7 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
               .select("id")
               .maybeSingle();
             if (updateError) throw updateError;
-            if (updated) {
-              if (event.type === "charge.refunded") {
-                const { error: ledgerError } = await supabaseAdmin
-                  .from("order_payments")
-                  .update({ payment_status: "refunded" })
-                  .eq("order_id", order.id)
-                  .eq("payment_status", "succeeded");
-                if (ledgerError) throw ledgerError;
-              }
-              return new Response("ok", { status: 200 });
-            }
+            if (updated) return new Response("ok", { status: 200 });
           }
 
           throw new Error("The order changed repeatedly while processing the event.");
