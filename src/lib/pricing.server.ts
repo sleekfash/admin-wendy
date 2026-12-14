@@ -161,7 +161,7 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
   if (categoryError) throw new PricingError("We could not load the menu. Please try again.");
   const categoryIds = new Set((categories ?? []).map((c) => c.id));
   const bySlug = new Map((products ?? []).map((p) => [p.slug, p]));
-  for (const slug of slugs) {
+  for (const slug of [...new Set(requests.map((request) => request.slug))]) {
     const product = bySlug.get(slug);
     if (!product) throw new PricingError(`"${slug}" is no longer on the menu.`);
     if (isCakeDesignProduct(product.id, product.category_id)) {
