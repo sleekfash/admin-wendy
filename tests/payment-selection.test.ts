@@ -3,6 +3,7 @@ import { test } from "node:test";
 import {
   applyCheckoutPaymentChoice,
   UNIVERSAL_DEPOSIT_PERCENT,
+  dueNowIncludingDelivery,
 } from "../src/lib/payment-selection.ts";
 
 const customCake = {
@@ -57,4 +58,12 @@ test("full payment charges every merchandise line in full", () => {
   assert.deepEqual(lines.map((line) => line.line_due_now_cents), [28_000, 6_000]);
   assert.ok(lines.every((line) => line.payment_rule === "full"));
   assert.ok(lines.every((line) => line.deposit_percent === null));
+});
+
+test("delivery is collected in full on top of the 70 percent merchandise deposit", () => {
+  assert.equal(dueNowIncludingDelivery(14_000, 2_500), 16_500);
+});
+
+test("full payment includes all merchandise and the full delivery fee", () => {
+  assert.equal(dueNowIncludingDelivery(20_000, 2_500), 22_500);
 });
