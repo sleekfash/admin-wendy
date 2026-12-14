@@ -191,7 +191,7 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
 
     const { data: current, error: readError } = await db
       .from("orders")
-      .select("status, payment_status, payment_provider, stripe_session_id, slip_path")
+      .select("status, payment_status, payment_provider, stripe_session_id, slip_path, due_now_cents, balance_cents, amount_paid_cents, transfer_reference, payment_reference")
       .eq("id", data.id)
       .single();
     if (readError || !current) throw new Error("That order no longer exists.");
@@ -201,7 +201,7 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
     const stripeManaged =
       current.payment_provider === "stripe" || current.stripe_session_id != null;
     if (data.status && data.status !== current.status) {
-      if (data.status === "confirmed" && current.payment_status !== "paid") {
+      if (data.status === "confirmed" && !["paid", "partially_paid"].includes(current.payment_status)) {
         throw new Error("Confirm the required payment before confirming this order.");
       }
       if (stripeManaged && current.payment_status === "pending") {
@@ -218,14 +218,31 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
       if (stripeManaged) {
         throw new Error("Stripe payment status is updated automatically by its webhook.");
       }
+      if (data.payment_status === "partially_paid") {
+        throw new Error("Record the actual payment amount; payment status is calculated from the payment ledger.");
+      }
       if (!nextPaymentStatuses(current.payment_status).includes(data.payment_status)) {
         throw new Error(
           `Payment cannot go from ${current.payment_status} to ${data.payment_status}.`,
         );
       }
-      patch.payment_status = data.payment_status;
+      if (data.payment_status === "paid") {
+        const amount = current.payment_status === "partially_paid" ? current.balance_cents : current.due_now_cents;
+        if (amount <= 0) throw new Error("There is no outstanding payment to record.");
+        const provider = current.payment_provider === "bank_transfer" ? "bank_transfer" : current.payment_provider === "stripe" ? "stripe" : "manual";
+        const { error: paymentError } = await db.rpc("record_order_payment", {
+          _order_id: data.id,
+          _amount_cents: amount,
+          _provider: provider,
+          _idempotency_key: "admin-confirm:" + data.id + ":" + current.amount_paid_cents + ":" + amount,
+          _provider_reference: current.transfer_reference ?? current.payment_reference,
+          _metadata: { source: "admin-order-status-confirmation" },
+        });
+        if (paymentError) throw new Error(paymentError.message);
+      } else {
+        patch.payment_status = data.payment_status;
+      }
       if (current.payment_status === "pending_verification" && data.payment_status === "not_paid") {
-        // Returning to not_paid is the explicit "receipt rejected / replacement needed" action.
         patch.slip_path = null;
       }
     }
@@ -251,6 +268,45 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+/** Staff-only record of a verified instalment or outstanding balance payment. */
+export const adminRecordOrderPayment = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({
+    id: z.string().uuid(),
+    amount_cents: z.number().int().positive().max(10_000_000),
+    provider: z.enum(["bank_transfer", "manual", "cash"]),
+    provider_reference: z.string().trim().max(120).optional(),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertStaff(context);
+    const db = await admin();
+    const { data: current, error } = await db
+      .from("orders")
+      .select("id, status, payment_status, amount_paid_cents, balance_cents")
+      .eq("id", data.id)
+      .single();
+    if (error || !current) throw new Error("That order no longer exists.");
+    if (current.status === "cancelled" || ["refunded", "paid"].includes(current.payment_status)) {
+      throw new Error("This order cannot accept another payment.");
+    }
+    if (current.payment_status === "pending_verification" || current.payment_status === "pending") {
+      throw new Error("Resolve the pending payment verification before recording another instalment.");
+    }
+    if (data.amount_cents > current.balance_cents) {
+      throw new Error("The payment amount exceeds the outstanding balance.");
+    }
+    const idempotencyKey = "admin-record:" + data.id + ":" + current.amount_paid_cents + ":" + data.amount_cents;
+    const { data: result, error: paymentError } = await db.rpc("record_order_payment", {
+      _order_id: data.id,
+      _amount_cents: data.amount_cents,
+      _provider: data.provider,
+      _idempotency_key: idempotencyKey,
+      _provider_reference: data.provider_reference || null,
+      _metadata: { source: "admin-recorded-payment" },
+    });
+    if (paymentError) throw new Error(paymentError.message);
+    return { ok: true as const, result };
+  });
 /**
  * Staff-only recovery path: issue a fresh three-hour payment capability for an
  * unpaid bank-transfer order after a lost/expired link or a rejected receipt.
