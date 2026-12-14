@@ -14,7 +14,7 @@ import {
 export type { PlaceOrderInput };
 
 async function adminDb(): Promise<SupabaseClient<AppDatabase>> {
-  const supabaseAdmin = await adminDb();
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   return supabaseAdmin as unknown as SupabaseClient<AppDatabase>;
 }
 
@@ -120,7 +120,7 @@ export const getOrderPaymentState = createServerFn({ method: "POST" })
     z.object({ reference: z.string().trim().min(4).max(40) }).parse(data),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const supabaseAdmin = await adminDb();
     const { data: order } = await supabaseAdmin
       .from("orders")
       .select("reference, payment_status, due_now_cents, balance_cents, total_cents, amount_paid_cents")
@@ -147,7 +147,7 @@ export const getTransferPayment = createServerFn({ method: "POST" })
     }).parse(input),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const supabaseAdmin = await adminDb();
     const { verifyOrderPaymentAccess } = await import("@/lib/order-access.server");
     const { data: order } = await supabaseAdmin
       .from("orders")
@@ -205,7 +205,7 @@ export const prepareTransferReceipt = createServerFn({ method: "POST" })
   }).parse(input))
   .handler(async ({ data }) => {
     const { receiptTarget } = await import("@/lib/transfer-receipt.server");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const supabaseAdmin = await adminDb();
     const { path, alreadySubmitted } = await receiptTarget(data);
     if (alreadySubmitted) return { state: "confirmed" as const };
 
@@ -226,7 +226,7 @@ export const submitTransferReceipt = createServerFn({ method: "POST" })
   }).parse(input))
   .handler(async ({ data }) => {
     const { receiptTarget, matchesReceiptImage } = await import("@/lib/transfer-receipt.server");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const supabaseAdmin = await adminDb();
     const { order, path, alreadySubmitted } = await receiptTarget(data);
     if (alreadySubmitted) return { ok: true as const, reference: order.reference };
 
