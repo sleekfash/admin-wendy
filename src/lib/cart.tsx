@@ -27,6 +27,12 @@ export type CartItem = {
   notes?: string;
   image_key?: string | null;
   image_url?: string | null;
+  design_specification?: {
+    mode: "build" | "recreate";
+    design_reference_slug?: string;
+    colour_specification?: string;
+    decoration_character?: string;
+  };
 };
 
 type CartContextValue = {
@@ -90,6 +96,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         slug: item.slug,
         quantity: item.quantity,
         choices: item.choices ?? [],
+        design_specification: item.design_specification ?? null,
       })),
     ],
     enabled: items.length > 0,
@@ -102,6 +109,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             quantity: item.quantity,
             choices: item.choices ?? [],
             notes: item.notes,
+            design_specification: item.design_specification,
           })),
         },
       }),
