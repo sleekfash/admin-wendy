@@ -457,8 +457,7 @@ export function AdminProducts() {
                 {isCakeDesignProduct(draft.id ?? "", draft.category_id) && (
                   <p className="text-sm">
                     This design uses the shared Custom celebration cake configurator. Edit its name,
-                    description and photograph here. Use Edit pricing below for the shared prices,
-                    minimums, deposit and paid extras.
+                    description and photograph here. Use Edit pricing below for shared cake sizes, minimums and priced extras. Checkout deposits are controlled by the global 70% policy.
                   </p>
                 )}
                 {!isCakeDesignProduct(draft.id ?? "", draft.category_id) && (
