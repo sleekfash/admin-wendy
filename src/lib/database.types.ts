@@ -49,7 +49,20 @@ type TestimonialTable = {
 
 /** App-owned overlay for additive columns not yet present in Lovable's generated file. */
 export type AppDatabase = Omit<Database, "public"> & {
-  public: Omit<Database["public"], "Tables"> & {
+  public: Omit<Database["public"], "Tables" | "Functions"> & {
+    Functions: Omit<Database["public"]["Functions"], "record_order_payment"> & {
+      record_order_payment: {
+        Args: {
+          _order_id: string;
+          _amount_cents: number;
+          _provider: string;
+          _idempotency_key: string;
+          _provider_reference?: string | null;
+          _metadata?: import("@/integrations/supabase/types").Json;
+        };
+        Returns: { payment_status: string; amount_paid_cents: number; balance_cents: number }[];
+      };
+    };
     Tables: Omit<
       GeneratedTables,
       "products" | "product_option_groups" | "orders" | "order_items" | "testimonials" | "order_payments"
