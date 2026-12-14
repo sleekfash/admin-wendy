@@ -63,4 +63,9 @@ test("canonical cake repair sets all authoritative prices and follow-up migratio
   for (const [key, cents] of Object.entries(prices)) {
     assert.match(sql, new RegExp(`${key.replaceAll("-", "\\-")}[^\\n]*${cents}`));
   }
+  const followUp = readFileSync(
+    new URL("../deploy/supabase/16-universal-deposit-and-cake-designs.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(followUp, /key = '6-inch-1-layer'[\\s\\S]*available = false/);
 });
