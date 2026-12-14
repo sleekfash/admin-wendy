@@ -367,12 +367,12 @@ export const adminRenewTransferPaymentLink = createServerFn({ method: "POST" })
     const db = await admin();
     const { data: current, error: readError } = await db
       .from("orders")
-      .select("id, reference, checkout_method, payment_status, status, slip_path, balance_cents")
+      .select("id, reference, checkout_method, payment_status, status, slip_path, balance_cents, total_cents, amount_paid_cents")
       .eq("id", data.id)
       .single();
     if (readError || !current) throw new Error("That order no longer exists.");
     if (current.checkout_method !== "bank_transfer" || !["not_paid", "partially_paid"].includes(current.payment_status) ||
-        current.status === "cancelled" || current.slip_path || current.balance_cents <= 0) {
+        current.status === "cancelled" || current.slip_path || current.total_cents <= current.amount_paid_cents) {
       throw new Error("Only an unpaid or partially paid bank-transfer order without a pending receipt can receive a new payment link.");
     }
 
