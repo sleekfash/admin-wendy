@@ -66,6 +66,7 @@ export async function priceOrderBasket(data: OrderCoreInput): Promise<PricedCart
         quantity: i.quantity,
         choices: i.choices,
         notes: i.notes ?? null,
+        design_specification: i.design_specification,
       })),
       data.fulfilment,
       data.delivery_postal_code ?? null,
