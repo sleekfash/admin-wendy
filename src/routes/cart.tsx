@@ -33,7 +33,7 @@ function CartPage() {
       <PageHeader
         eyebrow="Basket"
         title="Everything you've picked so far."
-        lead="Everyday bakes are paid in full. Custom cakes take a percentage deposit to hold the date, with the balance due before pickup or delivery."
+        lead="All products require a 70% deposit at checkout. Delivery is collected in full, with the remaining 30% of product costs due before pickup or delivery."
       />
 
       <Section>
@@ -119,13 +119,9 @@ function CartPage() {
                       <p className="font-display text-lg text-gold">
                         {formatMoney(line?.line_total_cents)}
                       </p>
-                      {line?.payment_rule === "deposit" && (
+                      {line && (
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {line.deposit_percent != null
-                            ? `${line.deposit_percent}% deposit: `
-                            : line.deposit_cents === 7000
-                              ? "CAD $70 minimum deposit: "
-                              : "Deposit: "}
+                          "70% deposit: "
                           {formatMoney(line.line_due_now_cents)} due now
                         </p>
                       )}
