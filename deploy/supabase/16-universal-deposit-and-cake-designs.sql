@@ -61,6 +61,27 @@ CREATE TABLE IF NOT EXISTS public.order_payments (
 CREATE INDEX IF NOT EXISTS order_payments_order_created_idx
   ON public.order_payments (order_id, created_at DESC);
 
+-- Retire only the 6-inch single-layer choice. Keep the row so historical order
+-- snapshots and any pre-existing references remain valid.
+UPDATE public.product_option_choices
+SET available = false, updated_at = now()
+WHERE group_id = '30594a40-1fd1-4cca-8f80-280c9d975ec7'
+  AND key = '6-inch-1-layer';
+
+DO $
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM public.product_option_choices
+    WHERE group_id = '30594a40-1fd1-4cca-8f80-280c9d975ec7'
+      AND key = '6-inch-1-layer'
+      AND available = false
+  ) THEN
+    RAISE EXCEPTION 'Expected 6-inch-1-layer choice was not found or could not be retired';
+  END IF;
+END
+$;
+
 ALTER TABLE public.order_payments ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.order_payments FROM anon, authenticated;
 GRANT ALL ON TABLE public.order_payments TO service_role;
@@ -189,6 +210,74 @@ $function$;
 REVOKE ALL ON FUNCTION public.record_order_payment(uuid, integer, text, text, text, jsonb)
   FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.record_order_payment(uuid, integer, text, text, text, jsonb)
+  TO service_role;
+
+CREATE OR REPLACE FUNCTION public.refund_order_payment(
+  _order_id uuid,
+  _provider_reference text,
+  _idempotency_key text
+)
+RETURNS TABLE (
+  payment_status text,
+  amount_paid_cents integer,
+  balance_cents integer
+)
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
+AS $function$
+DECLARE
+  current_order public.orders%ROWTYPE;
+  next_paid integer;
+  refunded_count integer;
+BEGIN
+  SELECT * INTO current_order
+  FROM public.orders
+  WHERE id = _order_id
+  FOR UPDATE;
+  IF NOT FOUND THEN RAISE EXCEPTION 'Order not found'; END IF;
+
+  UPDATE public.order_payments
+  SET payment_status = 'refunded',
+      metadata = coalesce(metadata, '{}'::jsonb) ||
+        jsonb_build_object('refund_event_id', _idempotency_key)
+  WHERE order_id = _order_id
+    AND provider_reference = _provider_reference
+    AND payment_status = 'succeeded';
+  GET DIAGNOSTICS refunded_count = ROW_COUNT;
+
+  IF refunded_count = 0 THEN
+    RETURN QUERY SELECT current_order.payment_status,
+                        current_order.amount_paid_cents,
+                        current_order.balance_cents;
+    RETURN;
+  END IF;
+
+  SELECT coalesce(sum(amount_cents), 0)::integer INTO next_paid
+  FROM public.order_payments
+  WHERE order_id = _order_id AND payment_status = 'succeeded';
+
+  UPDATE public.orders
+  SET amount_paid_cents = next_paid,
+      balance_cents = greatest(0, total_cents - next_paid),
+      payment_status = CASE
+        WHEN next_paid >= total_cents THEN 'paid'
+        WHEN next_paid > 0 THEN 'partially_paid'
+        ELSE 'not_paid'
+      END,
+      paid_at = CASE WHEN next_paid >= total_cents THEN paid_at ELSE NULL END,
+      updated_at = now()
+  WHERE id = _order_id;
+
+  RETURN QUERY
+    SELECT o.payment_status, o.amount_paid_cents, o.balance_cents
+    FROM public.orders o WHERE o.id = _order_id;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.refund_order_payment(uuid, text, text)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.refund_order_payment(uuid, text, text)
   TO service_role;
 
 -- Extend the existing atomic order-creation RPC to snapshot recreate/build
