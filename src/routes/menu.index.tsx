@@ -52,6 +52,22 @@ function MenuPage() {
       />
 
       <Section>
+        <div className="mb-8 grid gap-4 rounded-[1.5rem] border border-border bg-secondary p-6 md:grid-cols-[1fr_auto] md:items-center">
+          <div>
+            <p className="eyebrow text-muted-foreground">Make it yours</p>
+            <h2 className="mt-2 font-display text-2xl">Build your own cake</h2>
+            <p className="mt-2 max-w-[60ch] text-sm text-muted-foreground">
+              Choose your cake size and layers, then personalise its finishes and design details. Your price is calculated before checkout.
+            </p>
+          </div>
+          <Link
+            to="/build-your-cake"
+            className="inline-flex items-center justify-center rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
+          >
+            Build your cake
+          </Link>
+        </div>
+
         <div className="flex flex-wrap items-center gap-2">
           <Link
             to="/menu"
