@@ -86,7 +86,7 @@ SET available = false, updated_at = now()
 WHERE group_id = '30594a40-1fd1-4cca-8f80-280c9d975ec7'
   AND key = '6-inch-1-layer';
 
-DO $
+DO $$
 BEGIN
   IF NOT EXISTS (
     SELECT 1
@@ -98,7 +98,7 @@ BEGIN
     RAISE EXCEPTION 'Expected 6-inch-1-layer choice was not found or could not be retired';
   END IF;
 END
-$;
+$$;
 
 ALTER TABLE public.order_payments ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON TABLE public.order_payments FROM anon, authenticated;
