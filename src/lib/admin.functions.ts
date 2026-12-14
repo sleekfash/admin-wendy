@@ -43,7 +43,7 @@ async function expirePendingBalanceCardSessions(
 ): Promise<void> {
   const { data: pending, error } = await db
     .from("order_payments")
-    .select("id, stripe_session_id")
+    .select("id, stripe_session_id, amount_cents")
     .eq("order_id", orderId)
     .eq("provider", "stripe")
     .eq("payment_status", "pending")
@@ -328,7 +328,7 @@ export const adminRecordOrderPayment = createServerFn({ method: "POST" })
     const db = await admin();
     const { data: current, error } = await db
       .from("orders")
-      .select("id, status, payment_status, amount_paid_cents, balance_cents")
+      .select("id, status, payment_status, amount_paid_cents, balance_cents, slip_path")
       .eq("id", data.id)
       .single();
     if (error || !current) throw new Error("That order no longer exists.");
@@ -349,7 +349,7 @@ export const adminRecordOrderPayment = createServerFn({ method: "POST" })
       _provider: data.provider,
       _idempotency_key: idempotencyKey,
       _provider_reference: data.provider_reference || null,
-      _metadata: { source: "admin-recorded-payment", slip_path: current.payment_status === "pending_verification" ? (await db.from("orders").select("slip_path").eq("id", data.id).single()).data?.slip_path ?? null : null },
+      _metadata: { source: "admin-recorded-payment", slip_path: current.payment_status === "pending_verification" ? current.slip_path : null },
     });
     if (paymentError) throw new Error(paymentError.message);
     if (current.payment_status === "pending_verification") {
@@ -376,7 +376,7 @@ export const adminRenewTransferPaymentLink = createServerFn({ method: "POST" })
     if (readError || !current) throw new Error("That order no longer exists.");
     if (current.checkout_method !== "bank_transfer" || !["not_paid", "partially_paid"].includes(current.payment_status) ||
         current.status === "cancelled" || current.slip_path || current.balance_cents <= 0) {
-      throw new Error("Only an unpaid bank-transfer order without a submitted receipt can receive a new payment link.");
+      throw new Error("Only an unpaid or partially paid bank-transfer order without a pending receipt can receive a new payment link.");
     }
 
     const expiresAt = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
@@ -416,8 +416,8 @@ export const adminCreateBalanceStripeLink = createServerFn({ method: "POST" })
       .eq("id", data.id)
       .single();
     if (error || !order) throw new Error("That order no longer exists.");
-    if (order.status === "cancelled" || !["partially_paid", "not_paid"].includes(order.payment_status) || order.balance_cents <= 0) {
-      throw new Error("Only an active order with an outstanding balance can receive a balance link.");
+    if (order.status === "cancelled" || order.payment_status !== "partially_paid" || order.balance_cents <= 0) {
+      throw new Error("Only a partially paid order with an outstanding balance can receive a balance link.");
     }
     const { data: pending, error: pendingError } = await db
       .from("order_payments")
@@ -435,7 +435,7 @@ export const adminCreateBalanceStripeLink = createServerFn({ method: "POST" })
     const stripe = new Stripe(secret, { httpClient: Stripe.createFetchHttpClient() });
     if (pending?.stripe_session_id) {
       const existing = await stripe.checkout.sessions.retrieve(pending.stripe_session_id);
-      if (existing.status === "open" && existing.url) return { url: existing.url, amountCents: order.balance_cents };
+      if (existing.status === "open" && existing.url && pending.amount_cents === order.balance_cents) return { url: existing.url, amountCents: order.balance_cents };
       if (existing.status === "complete" && existing.payment_status === "paid") {
         throw new Error("A balance payment is completing. Refresh the order before creating another link.");
       }
