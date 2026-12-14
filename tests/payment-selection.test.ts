@@ -21,6 +21,7 @@ const cupcake = {
   line_due_now_cents: 6_000,
 };
 
+// These tests cover merchandise only; the delivery fee is added in full by the server pricing engine.
 test("the universal deposit rate is 70 percent", () => {
   assert.equal(UNIVERSAL_DEPOSIT_PERCENT, 70);
 });
