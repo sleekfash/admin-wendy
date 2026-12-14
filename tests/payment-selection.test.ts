@@ -1,66 +1,60 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CUSTOM_CAKE_PRODUCT_ID } from "../src/lib/custom-cake-contract.ts";
 import {
   applyCheckoutPaymentChoice,
-  CUSTOM_CAKE_MINIMUM_DEPOSIT_CENTS,
+  UNIVERSAL_DEPOSIT_PERCENT,
 } from "../src/lib/payment-selection.ts";
 
-const cake = {
-  product_id: CUSTOM_CAKE_PRODUCT_ID,
+const customCake = {
+  product_id: "44ded383-6c8e-4cbd-a8a4-e42da64c0c8b",
   quantity: 1,
   payment_rule: "deposit" as const,
   line_total_cents: 28_000,
-  line_due_now_cents: 19_600,
+  line_due_now_cents: 28_000,
+};
+const cupcake = {
+  product_id: "00000000-0000-4000-8000-000000000001",
+  quantity: 2,
+  payment_rule: "full" as const,
+  line_total_cents: 6_000,
+  line_due_now_cents: 6_000,
 };
 
-test("custom cake deposit is CAD70, not a percentage of the configured total", () => {
-  const [line] = applyCheckoutPaymentChoice([cake], "deposit");
-  assert.equal(line?.line_due_now_cents, 7_000);
-  assert.equal(CUSTOM_CAKE_MINIMUM_DEPOSIT_CENTS, 7_000);
+test("the universal deposit rate is 70 percent", () => {
+  assert.equal(UNIVERSAL_DEPOSIT_PERCENT, 70);
 });
 
-test("custom cake deposit never exceeds a configured total below CAD70", () => {
+test("custom cakes and ordinary bakery products both use 70 percent", () => {
+  const lines = applyCheckoutPaymentChoice([customCake, cupcake], "deposit");
+  assert.deepEqual(lines.map((line) => line.line_due_now_cents), [19_600, 4_200]);
+  assert.equal(lines.reduce((sum, line) => sum + line.line_due_now_cents, 0), 23_800);
+  assert.ok(lines.every((line) => line.payment_rule === "deposit"));
+  assert.ok(lines.every((line) => line.deposit_percent === 70));
+});
+
+test("a small product has no CAD 70 minimum deposit", () => {
   const [line] = applyCheckoutPaymentChoice(
-    [{ ...cake, line_total_cents: 6_500 }],
+    [{ ...cupcake, line_total_cents: 5_000 }],
     "deposit",
   );
-  assert.equal(line?.line_due_now_cents, 6_500);
+  assert.equal(line?.line_due_now_cents, 3_500);
 });
 
-test("full payment charges the complete custom cake total", () => {
-  const [line] = applyCheckoutPaymentChoice([cake], "full");
-  assert.equal(line?.line_due_now_cents, 28_000);
-});
-
-test("ordinary products remain payable in full when custom-cake deposit is selected", () => {
-  const other = {
-    product_id: "00000000-0000-4000-8000-000000000001",
-    quantity: 1,
-    payment_rule: "full" as const,
-    line_total_cents: 6_000,
-    line_due_now_cents: 6_000,
-  };
-  const [line] = applyCheckoutPaymentChoice([other], "deposit");
-  assert.equal(line?.line_due_now_cents, 6_000);
-});
-
-test("full payment selection charges every priced line in full", () => {
-  const other = {
-    product_id: "00000000-0000-4000-8000-000000000001",
-    quantity: 1,
-    payment_rule: "deposit" as const,
-    line_total_cents: 12_000,
-    line_due_now_cents: 8_400,
-  };
-  const [line] = applyCheckoutPaymentChoice([other], "full");
-  assert.equal(line?.line_due_now_cents, 12_000);
-});
-
-test("quantity does not multiply the order-line minimum deposit", () => {
-  const [line] = applyCheckoutPaymentChoice(
-    [{ ...cake, quantity: 3, line_total_cents: 84_000, line_due_now_cents: 58_800 }],
+test("deposit allocation rounds the combined merchandise subtotal once", () => {
+  const lines = applyCheckoutPaymentChoice(
+    [
+      { ...cupcake, line_total_cents: 1 },
+      { ...cupcake, product_id: "00000000-0000-4000-8000-000000000002", line_total_cents: 1 },
+      { ...cupcake, product_id: "00000000-0000-4000-8000-000000000003", line_total_cents: 1 },
+    ],
     "deposit",
   );
-  assert.equal(line?.line_due_now_cents, 7_000);
+  assert.equal(lines.reduce((sum, line) => sum + line.line_due_now_cents, 0), 2);
+});
+
+test("full payment charges every merchandise line in full", () => {
+  const lines = applyCheckoutPaymentChoice([customCake, cupcake], "full");
+  assert.deepEqual(lines.map((line) => line.line_due_now_cents), [28_000, 6_000]);
+  assert.ok(lines.every((line) => line.payment_rule === "full"));
+  assert.ok(lines.every((line) => line.deposit_percent === null));
 });
