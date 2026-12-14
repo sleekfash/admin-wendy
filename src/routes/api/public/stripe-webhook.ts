@@ -189,6 +189,15 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
               return new Response("ok", { status: 200 });
             }
 
+            if (event.type === "checkout.session.expired" && session) {
+              const { error: pendingError } = await supabaseAdmin
+                .from("order_payments")
+                .update({ payment_status: "failed" })
+                .eq("stripe_session_id", session.id)
+                .eq("payment_status", "pending");
+              if (pendingError) throw pendingError;
+            }
+
             if (event.type === "charge.refunded") {
               const { error: refundError } = await supabaseAdmin.rpc("refund_order_payment", {
                 _order_id: order.id,
