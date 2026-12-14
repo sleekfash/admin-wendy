@@ -280,7 +280,10 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
           if (slipResetError) throw new Error(slipResetError.message);
         }
       } else {
-        patch.payment_status = data.payment_status;
+        patch.payment_status =
+          data.payment_status === "not_paid" && current.amount_paid_cents > 0
+            ? "partially_paid"
+            : data.payment_status;
       }
       if (current.payment_status === "pending_verification" && data.payment_status === "not_paid") {
         patch.slip_path = null;
