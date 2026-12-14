@@ -125,9 +125,9 @@ export function CartDrawer({ className = "" }: { className?: string }) {
                           <span className="block font-display text-base text-gold">
                             {formatMoney(line?.line_total_cents)}
                           </span>
-                          {line?.payment_rule === "deposit" && (
+                          {line && (
                             <span className="block text-[11px] text-muted-foreground">
-                              {formatMoney(line.line_due_now_cents)} due now
+                              {formatMoney(line.line_due_now_cents)} due now (70%)
                             </span>
                           )}
                         </span>
