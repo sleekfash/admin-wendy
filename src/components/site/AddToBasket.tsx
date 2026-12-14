@@ -14,21 +14,31 @@ const { sizeLayers, extraTiers, tieringFee, fondantCovering } = CUSTOM_CAKE_RULE
 export function AddToBasket({
   product,
   design,
+  mode = "build",
 }: {
   product: ShopProduct;
   design?: ShopProduct | undefined;
+  mode?: "build" | "recreate";
 }) {
   const preview = useServerFn(previewCart);
   const { add } = useCart();
   const [selections, setSelected] = useState<Record<string, string[]>>({});
   const [quantity, setQuantity] = useState(1);
+  const [colourSpecification, setColourSpecification] = useState("");
+  const [decorationCharacter, setDecorationCharacter] = useState("");
+  const recreate = mode === "recreate";
+  const designSpecification = recreate
+    ? { mode: "recreate" as const, design_reference_slug: design?.slug, colour_specification: colourSpecification.trim(), decoration_character: decorationCharacter.trim() }
+    : { mode: "build" as const };
 
   const [customizing, setCustomizing] = useState(false);
   const customizationId = useId();
   const customCake = isCustomCakeProduct(product.id);
   const directSizes = product.direct_cake_sizes ?? [];
   const selected = selections;
-  const groups = product.options.filter((group) => !customCake || group.key !== tieringFee.key);
+  const groups = product.options.filter((group) =>
+    (!customCake || group.key !== tieringFee.key) && (!recreate || group.key === sizeLayers.key),
+  );
   const choices = groups.flatMap((group) =>
     (selected[group.key] ?? []).map((choiceKey) => ({
       group_key: group.key,
@@ -40,8 +50,8 @@ export function AddToBasket({
   );
 
   const pricing = useQuery({
-    queryKey: ["product-price", product.slug, quantity, choices],
-    enabled: hasRequiredChoices && (!customCake || !!selected[sizeLayers.key]?.[0]),
+    queryKey: ["product-price", product.slug, quantity, choices, mode, design?.slug, colourSpecification, decorationCharacter],
+    enabled: hasRequiredChoices && (!customCake || !!selected[sizeLayers.key]?.[0]) && (!recreate || (!!colourSpecification.trim() && !!decorationCharacter.trim() && !!design?.slug)), 
     queryFn: () =>
       preview({
         data: {
@@ -51,6 +61,7 @@ export function AddToBasket({
               slug: product.slug,
               quantity,
               choices,
+              design_specification: designSpecification,
             },
           ],
         },
@@ -60,7 +71,7 @@ export function AddToBasket({
   const quote = pricing.data?.ok ? pricing.data.cart : null;
   const line = quote?.lines[0];
   const pack = packLabel(product);
-  const isDeposit = product.payment_rule === "deposit";
+  const isDeposit = true;
   const pricingError = pricing.isError
     ? "We could not confirm the price. Please try again."
     : pricing.data && !pricing.data.ok
@@ -130,11 +141,7 @@ export function AddToBasket({
         {pack && <p className="text-sm text-muted-foreground">{pack}</p>}
         {isDeposit && (
           <p className="text-sm text-muted-foreground">
-            {customCake
-              ? "CAD $70 minimum deposit, or pay in full at checkout"
-              : product.deposit_percent != null
-                ? `${product.deposit_percent}% deposit holds your date`
-                : `${formatMoney(product.deposit_cents)} deposit holds your date`}
+            "70% deposit available at checkout; pay in full is also available"
           </p>
         )}
       </div>
@@ -159,7 +166,7 @@ export function AddToBasket({
               }}
             >
               <option value="">Choose a size</option>
-              {sizeGroup.choices.map((choice) => {
+              {sizeGroup.choices.filter((choice) => choice.key !== "6-inch-1-layer").map((choice) => {
                 const direct = directSizes.find((option) => option.key === choice.key);
                 return (
                   <option key={choice.key} value={choice.key}>
@@ -381,7 +388,7 @@ export function AddToBasket({
         </label>
         <button
           type="button"
-          disabled={pricing.isFetching || (customCake && (!line || Boolean(pricingError)))}
+          disabled={pricing.isFetching || (customCake && (!line || Boolean(pricingError))) || (recreate && (!colourSpecification.trim() || !decorationCharacter.trim()))}
           onClick={() => {
             const missing = groups.find(
               (group) => group.required && (selected[group.key]?.length ?? 0) === 0,
@@ -403,8 +410,9 @@ export function AddToBasket({
               pricing_mode: isDeposit ? "deposit" : "fixed",
               price_cents: line.unit_total_cents,
               deposit_cents: product.deposit_cents,
-              deposit_percent: product.deposit_percent,
+              deposit_percent: 70,
               choices,
+              design_specification: designSpecification,
               options: line.options,
               image_key: product.image_key,
               image_url: product.image_url,
