@@ -26,6 +26,9 @@ jobs:
         run: |
           bun test tests/custom-cake-pricing.test.ts
           bun test tests/minimal-checkout.test.ts
+          bun test tests/payment-selection.test.ts
+          bun test tests/custom-cake-minimum-price.test.ts
+          node scripts/test-pricing-reconciliation.mjs
           node --experimental-strip-types --test tests/order-access.test.ts
           node --experimental-strip-types --test tests/staging-preflight.test.ts
       - name: Run type check
