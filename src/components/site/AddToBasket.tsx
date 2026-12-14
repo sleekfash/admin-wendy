@@ -29,7 +29,7 @@ export function AddToBasket({
   const recreate = mode === "recreate";
   const designSpecification = recreate
     ? { mode: "recreate" as const, design_reference_slug: design?.slug, colour_specification: colourSpecification.trim(), decoration_character: decorationCharacter.trim() }
-    : { mode: "build" as const };
+    : { mode: "build" as const, ...(design?.slug ? { design_reference_slug: design.slug } : {}) };
 
   const [customizing, setCustomizing] = useState(false);
   const customizationId = useId();
@@ -141,7 +141,7 @@ export function AddToBasket({
         {pack && <p className="text-sm text-muted-foreground">{pack}</p>}
         {isDeposit && (
           <p className="text-sm text-muted-foreground">
-            "70% deposit available at checkout; pay in full is also available"
+            70% deposit available at checkout; pay in full is also available
           </p>
         )}
       </div>
