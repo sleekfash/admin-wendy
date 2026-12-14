@@ -158,8 +158,9 @@ BEGIN
   SELECT id, amount_cents, payment_status
     INTO existing_payment, existing_amount, existing_status
   FROM public.order_payments
-  WHERE idempotency_key = _idempotency_key
-     OR (session_reference IS NOT NULL AND stripe_session_id = session_reference)
+  WHERE order_id = _order_id
+    AND (idempotency_key = _idempotency_key
+      OR (session_reference IS NOT NULL AND stripe_session_id = session_reference))
   FOR UPDATE;
 
   IF FOUND AND existing_status = 'succeeded' THEN
@@ -176,6 +177,10 @@ BEGIN
 
   IF _provider NOT IN ('stripe', 'bank_transfer', 'manual', 'cash', 'whatsapp') THEN
     RAISE EXCEPTION 'Unsupported payment provider';
+  END IF;
+
+  IF current_order.amount_paid_cents = 0 AND _amount_cents < current_order.due_now_cents THEN
+    RAISE EXCEPTION 'The initial payment must cover the full 70 percent merchandise deposit and delivery fee';
   END IF;
 
   IF _amount_cents > greatest(0, current_order.total_cents - current_order.amount_paid_cents) THEN
