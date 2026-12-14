@@ -883,6 +883,13 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
     await assertAdmin(context);
     const db = await admin();
     const { id, delivery_distance_bands, ...rest } = data;
+    if (data.delivery_mode === "distance" && !data.delivery_origin_postal_code?.trim()) {
+      throw new Error("Enter the bakery's actual origin postal code before enabling distance-based delivery.");
+    }
+    if (data.delivery_mode === "distance" && (!delivery_distance_bands.length ||
+      delivery_distance_bands.some((band) => band.max_km <= 0 || band.fee_cents <= 0))) {
+      throw new Error("Distance delivery needs valid positive kilometre bands and fees.");
+    }
     const patch = {
       ...rest,
       delivery_distance_config: {
