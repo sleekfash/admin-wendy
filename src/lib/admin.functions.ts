@@ -262,7 +262,8 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
         );
       }
       if (data.payment_status === "paid") {
-        if (current.payment_status === "pending_verification" && current.amount_paid_cents > 0) {
+        if (current.payment_status === "partially_paid" ||
+            (current.payment_status === "pending_verification" && current.amount_paid_cents > 0)) {
           throw new Error("Enter the actual verified balance amount in Record a verified payment.");
         }
         await expirePendingBalanceCardSessions(db, data.id);
