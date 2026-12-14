@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AppDatabase } from "@/lib/database.types";
 import {
   itemSchema,
   orderSchema,
@@ -10,6 +12,13 @@ import {
 } from "@/lib/order-schemas";
 
 export type { PlaceOrderInput };
+
+async function adminDb(): Promise<SupabaseClient<AppDatabase>> {
+  const supabaseAdmin = await adminDb();
+  return supabaseAdmin as unknown as SupabaseClient<AppDatabase>;
+}
+
+
 
 export const placeOrder = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => orderSchema.parse(data))
