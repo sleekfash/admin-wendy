@@ -37,6 +37,41 @@ async function admin() {
   return supabaseAdmin as unknown as SupabaseClient<AppDatabase>;
 }
 
+async function expirePendingBalanceCardSessions(
+  db: SupabaseClient<AppDatabase>,
+  orderId: string,
+): Promise<void> {
+  const { data: pending, error } = await db
+    .from("order_payments")
+    .select("id, stripe_session_id")
+    .eq("order_id", orderId)
+    .eq("provider", "stripe")
+    .eq("payment_status", "pending")
+    .not("stripe_session_id", "is", null);
+  if (error) throw new Error(error.message);
+  if (!pending?.length) return;
+  const secret = process.env["STRIPE_SECRET_KEY"];
+  if (!secret) throw new Error("Cannot safely reconcile an open Stripe balance session.");
+  const { default: Stripe } = await import("stripe");
+  const stripe = new Stripe(secret, { httpClient: Stripe.createFetchHttpClient() });
+  for (const payment of pending) {
+    if (!payment.stripe_session_id) continue;
+    const session = await stripe.checkout.sessions.retrieve(payment.stripe_session_id);
+    if (session.status === "complete" && session.payment_status === "paid") {
+      throw new Error("A Stripe balance payment has completed. Refresh the order and wait for its webhook before recording another payment.");
+    }
+    if (session.status === "open") {
+      await stripe.checkout.sessions.expire(session.id);
+    }
+    const { error: markError } = await db
+      .from("order_payments")
+      .update({ payment_status: "failed" })
+      .eq("id", payment.id)
+      .eq("payment_status", "pending");
+    if (markError) throw new Error(markError.message);
+  }
+}
+
 async function deleteUnreferencedProductImage(
   db: SupabaseClient<AppDatabase>,
   imageUrl: string | null,
@@ -227,6 +262,7 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
         );
       }
       if (data.payment_status === "paid") {
+        await expirePendingBalanceCardSessions(db, data.id);
         const amount = current.amount_paid_cents > 0 ? current.balance_cents : current.due_now_cents;
         if (amount <= 0) throw new Error("There is no outstanding payment to record.");
         const provider = current.payment_provider === "bank_transfer" ? "bank_transfer" : current.payment_provider === "stripe" ? "stripe" : "manual";
@@ -296,6 +332,7 @@ export const adminRecordOrderPayment = createServerFn({ method: "POST" })
     if (current.payment_status === "pending_verification" || current.payment_status === "pending") {
       throw new Error("Resolve the pending payment verification before recording another instalment.");
     }
+    await expirePendingBalanceCardSessions(db, data.id);
     if (data.amount_cents > current.balance_cents) {
       throw new Error("The payment amount exceeds the outstanding balance.");
     }
