@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AppDatabase } from "@/lib/database.types";
 import { nextOrderStatuses, nextPaymentStatuses } from "@/lib/order-status";
 
 type StripeOrder = {
@@ -73,7 +75,8 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
           return new Response("ignored", { status: 200 });
         }
 
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: rawSupabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const supabaseAdmin = rawSupabaseAdmin as unknown as SupabaseClient<AppDatabase>;
         const paidAt = new Date(event.created * 1000).toISOString();
         const session =
           event.type === "charge.refunded"
