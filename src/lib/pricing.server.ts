@@ -540,7 +540,7 @@ export async function resolveDelivery(
       (z.postal_prefixes ?? []).some((prefix) => postal.startsWith(normalisePostalCode(prefix))),
     );
     if (!zone) {
-      throw new PricingError("We do not deliver to that postal code yet. Please choose pickup.");
+      throw new PricingError("We could not confirm a delivery distance for that postal code. Please contact Wendy for a delivery quote.");
     }
     return {
       mode,
@@ -565,7 +565,7 @@ export async function resolveDelivery(
   const km = await drivingDistanceKm(origin, postal);
   const band = bands.find((b) => km <= b.max_km);
   if (!band) {
-    throw new PricingError("That address is outside our delivery range. Please choose pickup.");
+    throw new PricingError("This address is over 50 km from Etobicoke. Please contact Wendy for a manual delivery quote.");
   }
   return {
     mode,
