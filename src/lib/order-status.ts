@@ -42,7 +42,7 @@ const NEXT_PAYMENT: Record<PaymentStatus, PaymentStatus[]> = {
   not_paid: ["pending_verification", "partially_paid", "paid"],
   pending_verification: ["partially_paid", "paid", "not_paid"],
   pending: ["partially_paid", "paid", "expired", "failed", "not_paid"],
-  partially_paid: ["paid", "refunded"],
+  partially_paid: ["paid", "not_paid", "refunded"],
   expired: ["not_paid", "partially_paid", "paid"],
   failed: ["not_paid", "partially_paid", "paid"],
   paid: ["refunded"],
