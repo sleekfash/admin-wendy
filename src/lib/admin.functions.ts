@@ -263,6 +263,8 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
       }
       if (data.payment_status === "paid") {
         throw new Error("Record the actual received amount in the payment ledger; do not change the payment status manually.");
+      } else if (data.payment_status === "refunded") {
+        throw new Error("Use the payment provider's refund process and reconcile its refund event; do not mark refunds manually.");
       } else {
         patch.payment_status =
           data.payment_status === "not_paid" && current.amount_paid_cents > 0
@@ -406,7 +408,7 @@ export const adminCreateBalanceStripeLink = createServerFn({ method: "POST" })
     }
     const { data: pending, error: pendingError } = await db
       .from("order_payments")
-      .select("id, stripe_session_id")
+      .select("id, stripe_session_id, amount_cents")
       .eq("order_id", order.id)
       .eq("provider", "stripe")
       .eq("payment_status", "pending")
