@@ -60,3 +60,14 @@ export function applyCheckoutPaymentChoice<T extends PaymentLine>(
     line_due_now_cents: allocations[index]!.base,
   }));
 }
+
+/** Merchandise deposit plus the complete delivery fee. */
+export function dueNowIncludingDelivery(merchandiseDueNowCents: number, deliveryFeeCents: number): number {
+  if (!Number.isSafeInteger(merchandiseDueNowCents) || merchandiseDueNowCents < 0) {
+    throw new RangeError("Merchandise due-now amount must be non-negative integer cents.");
+  }
+  if (!Number.isSafeInteger(deliveryFeeCents) || deliveryFeeCents < 0) {
+    throw new RangeError("Delivery fee must be non-negative integer cents.");
+  }
+  return merchandiseDueNowCents + deliveryFeeCents;
+}
