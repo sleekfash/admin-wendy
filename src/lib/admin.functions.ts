@@ -262,27 +262,7 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
         );
       }
       if (data.payment_status === "paid") {
-        if (current.payment_status === "partially_paid" ||
-            (current.payment_status === "pending_verification" && current.amount_paid_cents > 0)) {
-          throw new Error("Enter the actual verified balance amount in Record a verified payment.");
-        }
-        await expirePendingBalanceCardSessions(db, data.id);
-        const amount = current.amount_paid_cents > 0 ? current.balance_cents : current.due_now_cents;
-        if (amount <= 0) throw new Error("There is no outstanding payment to record.");
-        const provider = current.payment_provider === "bank_transfer" ? "bank_transfer" : current.payment_provider === "stripe" ? "stripe" : "manual";
-        const { error: paymentError } = await db.rpc("record_order_payment", {
-          _order_id: data.id,
-          _amount_cents: amount,
-          _provider: provider,
-          _idempotency_key: "admin-confirm:" + data.id + ":" + current.amount_paid_cents + ":" + amount,
-          _provider_reference: current.transfer_reference ?? current.payment_reference,
-          _metadata: { source: "admin-order-status-confirmation", slip_path: current.slip_path, transfer_reference: current.transfer_reference },
-        });
-        if (paymentError) throw new Error(paymentError.message);
-        if (current.slip_path) {
-          const { error: slipResetError } = await db.from("orders").update({ slip_path: null }).eq("id", data.id);
-          if (slipResetError) throw new Error(slipResetError.message);
-        }
+        throw new Error("Record the actual received amount in the payment ledger; do not change the payment status manually.");
       } else {
         patch.payment_status =
           data.payment_status === "not_paid" && current.amount_paid_cents > 0
@@ -329,7 +309,7 @@ export const adminRecordOrderPayment = createServerFn({ method: "POST" })
     const db = await admin();
     const { data: current, error } = await db
       .from("orders")
-      .select("id, status, payment_status, amount_paid_cents, balance_cents, slip_path")
+      .select("id, status, payment_status, amount_paid_cents, balance_cents, total_cents, due_now_cents, slip_path")
       .eq("id", data.id)
       .single();
     if (error || !current) throw new Error("That order no longer exists.");
@@ -340,8 +320,12 @@ export const adminRecordOrderPayment = createServerFn({ method: "POST" })
       throw new Error("Wait for the Stripe payment to finish before recording another instalment.");
     }
     await expirePendingBalanceCardSessions(db, data.id);
-    if (data.amount_cents > current.balance_cents) {
-      throw new Error("The payment amount exceeds the outstanding balance.");
+    const outstanding = Math.max(0, current.total_cents - current.amount_paid_cents);
+    if (data.amount_cents > outstanding) {
+      throw new Error("The payment amount exceeds the outstanding order total.");
+    }
+    if (current.amount_paid_cents === 0 && data.amount_cents < current.due_now_cents) {
+      throw new Error("The initial payment must cover the complete 70% merchandise deposit and delivery fee.");
     }
     const idempotencyKey = "admin-record:" + data.id + ":" + data.provider + ":" + data.provider_reference.trim().toLowerCase();
     const { data: result, error: paymentError } = await db.rpc("record_order_payment", {
