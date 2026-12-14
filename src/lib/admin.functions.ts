@@ -139,7 +139,7 @@ export const adminDashboard = createServerFn({ method: "GET" })
       db
         .from("orders")
         .select(
-          "id, reference, customer_name, created_at, pickup_date, fulfilment, status, payment_status, due_now_cents",
+          "id, reference, customer_name, created_at, pickup_date, fulfilment, status, payment_status, due_now_cents, balance_cents, amount_paid_cents",
         )
         .order("created_at", { ascending: false })
         .limit(500),
@@ -153,6 +153,7 @@ export const adminDashboard = createServerFn({ method: "GET" })
     const counts = {
       today: orders.filter((o) => o.created_at.slice(0, 10) === today).length,
       pendingVerification: live.filter((o) => o.payment_status === "pending_verification").length,
+      partiallyPaid: live.filter((o) => o.payment_status === "partially_paid").length,
       needsAttention: live.filter((o) => o.status === "new").length,
       baking: live.filter((o) => o.status === "baking").length,
       ready: live.filter((o) => o.status === "ready").length,
@@ -166,11 +167,10 @@ export const adminDashboard = createServerFn({ method: "GET" })
 
     const dueCents = live
       .filter((o) => o.payment_status !== "paid" && o.payment_status !== "refunded")
-      .reduce((sum, o) => sum + (o.due_now_cents ?? 0), 0);
+      .reduce((sum, o) => sum + (o.balance_cents ?? 0), 0);
 
     const collectedCents = live
-      .filter((o) => o.payment_status === "paid")
-      .reduce((sum, o) => sum + (o.due_now_cents ?? 0), 0);
+      .reduce((sum, o) => sum + (o.amount_paid_cents ?? 0), 0);
 
     const tally = new Map<string, number>();
     for (const row of itemsRes.data ?? []) {
