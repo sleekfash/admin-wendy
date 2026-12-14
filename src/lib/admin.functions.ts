@@ -406,13 +406,13 @@ export const adminCreateBalanceStripeLink = createServerFn({ method: "POST" })
     if (order.status === "cancelled" || order.payment_status !== "partially_paid" || order.balance_cents <= 0) {
       throw new Error("Only a partially paid order with an outstanding balance can receive a balance link.");
     }
+
     const { data: pending, error: pendingError } = await db
       .from("order_payments")
       .select("id, stripe_session_id, amount_cents")
       .eq("order_id", order.id)
       .eq("provider", "stripe")
       .eq("payment_status", "pending")
-      .not("stripe_session_id", "is", null)
       .limit(1)
       .maybeSingle();
     if (pendingError) throw new Error(pendingError.message);
@@ -420,16 +420,44 @@ export const adminCreateBalanceStripeLink = createServerFn({ method: "POST" })
     if (!secret) throw new Error("Card payments are not configured.");
     const { default: Stripe } = await import("stripe");
     const stripe = new Stripe(secret, { httpClient: Stripe.createFetchHttpClient() });
-    if (pending?.stripe_session_id) {
-      const existing = await stripe.checkout.sessions.retrieve(pending.stripe_session_id);
-      if (existing.status === "open" && existing.url && pending.amount_cents === order.balance_cents) return { url: existing.url, amountCents: order.balance_cents };
-      if (existing.status === "complete" && existing.payment_status === "paid") {
-        throw new Error("A balance payment is completing. Refresh the order before creating another link.");
+
+    if (pending) {
+      if (!pending.stripe_session_id) {
+        throw new Error("A balance payment link is already being prepared. Refresh the order before trying again.");
       }
-      await db.from("order_payments").update({ payment_status: "failed" }).eq("id", pending.id).eq("payment_status", "pending");
+      const existing = await stripe.checkout.sessions.retrieve(pending.stripe_session_id);
+      if (existing.status === "open" && existing.url && pending.amount_cents === order.balance_cents) {
+        return { url: existing.url, amountCents: order.balance_cents };
+      }
+      if (existing.status === "complete" && existing.payment_status === "paid") {
+        throw new Error("A balance payment is completing. Refresh the order and wait for its webhook before creating another link.");
+      }
+      await db.from("order_payments")
+        .update({ payment_status: "failed" })
+        .eq("id", pending.id)
+        .eq("payment_status", "pending");
     }
+
+    // Reserve a ledger row before contacting Stripe. A concurrent admin request
+    // sees this pending row and cannot create a second live balance session.
+    const idempotencyKey = "balance-session:" + order.id + ":" + order.amount_paid_cents + ":" + crypto.randomUUID();
+    const { data: reservation, error: reserveError } = await db
+      .from("order_payments")
+      .insert({
+        order_id: order.id,
+        amount_cents: order.balance_cents,
+        provider: "stripe",
+        payment_status: "pending",
+        idempotency_key: idempotencyKey,
+        metadata: { payment_stage: "balance", order_reference: order.reference },
+      })
+      .select("id")
+      .single();
+    if (reserveError || !reservation) {
+      throw new Error("A balance payment is already being prepared. Refresh the order before trying again.");
+    }
+
     const origin = new URL(getRequest().url).origin;
-    const idempotencyKey = "balance-session:" + order.id + ":" + order.amount_paid_cents;
     let session: import("stripe").Stripe.Checkout.Session;
     try {
       session = await stripe.checkout.sessions.create({
@@ -449,27 +477,35 @@ export const adminCreateBalanceStripeLink = createServerFn({ method: "POST" })
         cancel_url: origin + "/menu",
       }, { idempotencyKey });
     } catch (createError) {
+      await db.from("order_payments")
+        .update({ payment_status: "failed" })
+        .eq("id", reservation.id)
+        .eq("payment_status", "pending");
       console.error("balance Stripe session creation failed", { orderId: order.id, createError });
       throw new Error("Could not create the balance payment link.");
     }
-    if (!session.url) throw new Error("Stripe did not return a checkout URL.");
-    const { error: insertError } = await db.from("order_payments").insert({
-      order_id: order.id,
-      amount_cents: order.balance_cents,
-      provider: "stripe",
-      payment_status: "pending",
-      idempotency_key: idempotencyKey,
-      stripe_session_id: session.id,
-      metadata: { payment_stage: "balance", order_reference: order.reference },
-    });
-    if (insertError) {
+    if (!session.url) {
+      await db.from("order_payments").update({ payment_status: "failed" }).eq("id", reservation.id);
+      throw new Error("Stripe did not return a checkout URL.");
+    }
+
+    const { data: linked, error: linkError } = await db
+      .from("order_payments")
+      .update({ stripe_session_id: session.id })
+      .eq("id", reservation.id)
+      .eq("payment_status", "pending")
+      .select("id")
+      .maybeSingle();
+    if (linkError || !linked) {
       try { await stripe.checkout.sessions.expire(session.id); } catch (expireError) {
-        console.error("balance session cleanup failed", { orderId: order.id, expireError });
+        console.error("balance Stripe session cleanup failed", { orderId: order.id, expireError });
       }
-      throw new Error("Could not save the balance payment session. No link was issued.");
+      await db.from("order_payments").update({ payment_status: "failed" }).eq("id", reservation.id);
+      throw new Error("Could not safely save the balance payment session. No link was issued.");
     }
     return { url: session.url, amountCents: order.balance_cents };
   });
+
 /** Full product list, including unavailable and archived items. */
 export const adminListProducts = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
