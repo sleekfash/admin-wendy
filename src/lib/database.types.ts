@@ -50,7 +50,11 @@ type TestimonialTable = {
 /** App-owned overlay for additive columns not yet present in Lovable's generated file. */
 export type AppDatabase = Omit<Database, "public"> & {
   public: Omit<Database["public"], "Tables" | "Functions"> & {
-    Functions: Omit<Database["public"]["Functions"], "record_order_payment"> & {
+    Functions: Omit<Database["public"]["Functions"], "record_order_payment" | "refund_order_payment"> & {
+      refund_order_payment: {
+        Args: { _order_id: string; _provider_reference: string; _idempotency_key: string };
+        Returns: { payment_status: string; amount_paid_cents: number; balance_cents: number }[];
+      };
       record_order_payment: {
         Args: {
           _order_id: string;
