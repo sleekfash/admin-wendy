@@ -239,14 +239,17 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
   const priced = requests.map((request) => {
     const product = bySlug.get(request.slug)!;
     const designSpecification = request.design_specification ?? null;
+    if (designSpecification?.design_reference_slug) {
+      const reference = bySlug.get(designSpecification.design_reference_slug);
+      if (!reference || !isCakeDesignProduct(reference.id, reference.category_id)) {
+        throw new PricingError("Choose a valid cake design from the gallery.");
+      }
+    }
     if (designSpecification?.mode === "recreate") {
       if (!isCustomCakeProduct(product.id)) {
         throw new PricingError("Recreate requests must use the custom-cake configurator.");
       }
-      const reference = designSpecification.design_reference_slug
-        ? bySlug.get(designSpecification.design_reference_slug)
-        : undefined;
-      if (!reference || !isCakeDesignProduct(reference.id, reference.category_id)) {
+      if (!designSpecification.design_reference_slug) {
         throw new PricingError("Choose a valid cake design from the gallery.");
       }
       if (!designSpecification.colour_specification?.trim()) {
