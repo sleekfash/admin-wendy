@@ -54,7 +54,7 @@ const STEPS = [
   {
     n: "03",
     t: "Pay to hold the slot",
-    d: "Everyday items are paid in full; custom cakes require the deposit shown when ordering.",
+    d: "All products require a 70% deposit with no minimum, or may be paid in full. Delivery is collected in full at checkout.",
   },
   {
     n: "04",
