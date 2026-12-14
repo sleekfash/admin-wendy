@@ -497,18 +497,24 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                     <span>Paid to date</span>
                     <span>{formatMoney(selected.amount_paid_cents)}</span>
                   </p>
-                  {selected.balance_cents > 0 && (
+                  {selected.amount_paid_cents === 0 && selected.payment_status !== "paid" && (
                     <p className="flex justify-between text-muted-foreground">
-                      <span>Balance due</span>
-                      <span>{formatMoney(selected.balance_cents)}</span>
+                      <span>Initial amount due now</span>
+                      <span>{formatMoney(selected.due_now_cents)}</span>
                     </p>
                   )}
-                  {selected.payment_status === "partially_paid" && selected.balance_cents > 0 && (
+                  {selected.total_cents > selected.amount_paid_cents && (
+                    <p className="flex justify-between text-muted-foreground">
+                      <span>Outstanding now</span>
+                      <span>{formatMoney(selected.total_cents - selected.amount_paid_cents)}</span>
+                    </p>
+                  )}
+                  {selected.payment_status === "partially_paid" && selected.total_cents > selected.amount_paid_cents && (
                     <Button size="sm" variant="outline" className="mt-2 w-full" onClick={() => issueBalanceCardLink(selected)}>
                       Create Stripe balance payment link
                     </Button>
                   )}
-                  {selected.balance_cents > 0 &&
+                  {selected.total_cents > selected.amount_paid_cents &&
                     selected.status !== "cancelled" &&
                     selected.payment_status !== "pending" && (
                       <div className="mt-4 space-y-3 rounded-lg border border-border p-3">
@@ -519,7 +525,7 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                             className="mt-1"
                             type="number"
                             min="0.01"
-                            max={((selected.amount_paid_cents > 0 ? selected.balance_cents : selected.total_cents) / 100).toFixed(2)}
+                            max={((selected.total_cents - selected.amount_paid_cents) / 100).toFixed(2)}
                             step="0.01"
                             value={recordAmount}
                             onChange={(event) => setRecordAmount(event.target.value)}
@@ -551,7 +557,7 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                         </label>
                         <Button
                           size="sm"
-                          disabled={recordPaymentMutation.isPending || !recordReference.trim() || !Number.isFinite(Number(recordAmount)) || Number(recordAmount) <= 0 || Math.round(Number(recordAmount) * 100) > (selected.amount_paid_cents > 0 ? selected.balance_cents : selected.total_cents)}
+                          disabled={recordPaymentMutation.isPending || !recordReference.trim() || !Number.isFinite(Number(recordAmount)) || Number(recordAmount) <= 0 || Math.round(Number(recordAmount) * 100) > (selected.total_cents - selected.amount_paid_cents)}
                           onClick={() => recordPaymentMutation.mutate({
                             id: selected.id,
                             amount_cents: Math.round(Number(recordAmount) * 100),
