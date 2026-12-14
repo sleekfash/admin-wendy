@@ -86,6 +86,7 @@ export const previewCart = createServerFn({ method: "POST" })
           quantity: i.quantity,
           choices: i.choices,
           notes: i.notes ?? null,
+          design_specification: i.design_specification,
         })),
         data.fulfilment,
         data.delivery_postal_code ?? null,
@@ -112,7 +113,7 @@ export const getOrderPaymentState = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: order } = await supabaseAdmin
       .from("orders")
-      .select("reference, payment_status, due_now_cents, balance_cents, total_cents")
+      .select("reference, payment_status, due_now_cents, balance_cents, total_cents, amount_paid_cents")
       .eq("reference", data.reference)
       .maybeSingle();
     if (!order) return { found: false as const };
@@ -123,6 +124,7 @@ export const getOrderPaymentState = createServerFn({ method: "POST" })
       due_now_cents: order.due_now_cents,
       balance_cents: order.balance_cents,
       total_cents: order.total_cents,
+      amount_paid_cents: order.amount_paid_cents,
     };
   });
 
