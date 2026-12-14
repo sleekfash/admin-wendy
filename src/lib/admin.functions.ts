@@ -227,7 +227,7 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
         );
       }
       if (data.payment_status === "paid") {
-        const amount = current.payment_status === "partially_paid" ? current.balance_cents : current.due_now_cents;
+        const amount = current.amount_paid_cents > 0 ? current.balance_cents : current.due_now_cents;
         if (amount <= 0) throw new Error("There is no outstanding payment to record.");
         const provider = current.payment_provider === "bank_transfer" ? "bank_transfer" : current.payment_provider === "stripe" ? "stripe" : "manual";
         const { error: paymentError } = await db.rpc("record_order_payment", {
@@ -236,9 +236,13 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
           _provider: provider,
           _idempotency_key: "admin-confirm:" + data.id + ":" + current.amount_paid_cents + ":" + amount,
           _provider_reference: current.transfer_reference ?? current.payment_reference,
-          _metadata: { source: "admin-order-status-confirmation" },
+          _metadata: { source: "admin-order-status-confirmation", slip_path: current.slip_path, transfer_reference: current.transfer_reference },
         });
         if (paymentError) throw new Error(paymentError.message);
+        if (current.slip_path) {
+          const { error: slipResetError } = await db.from("orders").update({ slip_path: null }).eq("id", data.id);
+          if (slipResetError) throw new Error(slipResetError.message);
+        }
       } else {
         patch.payment_status = data.payment_status;
       }
@@ -319,12 +323,12 @@ export const adminRenewTransferPaymentLink = createServerFn({ method: "POST" })
     const db = await admin();
     const { data: current, error: readError } = await db
       .from("orders")
-      .select("id, reference, checkout_method, payment_status, status, slip_path")
+      .select("id, reference, checkout_method, payment_status, status, slip_path, balance_cents")
       .eq("id", data.id)
       .single();
     if (readError || !current) throw new Error("That order no longer exists.");
-    if (current.checkout_method !== "bank_transfer" || current.payment_status !== "not_paid" ||
-        current.status === "cancelled" || current.slip_path) {
+    if (current.checkout_method !== "bank_transfer" || !["not_paid", "partially_paid"].includes(current.payment_status) ||
+        current.status === "cancelled" || current.slip_path || current.balance_cents <= 0) {
       throw new Error("Only an unpaid bank-transfer order without a submitted receipt can receive a new payment link.");
     }
 
@@ -334,7 +338,7 @@ export const adminRenewTransferPaymentLink = createServerFn({ method: "POST" })
       .update({ payment_link_expires_at: expiresAt })
       .eq("id", data.id)
       .eq("checkout_method", "bank_transfer")
-      .eq("payment_status", "not_paid")
+      .eq("payment_status", current.payment_status)
       .eq("status", current.status)
       .is("slip_path", null)
       .select("id, reference, payment_link_expires_at")
