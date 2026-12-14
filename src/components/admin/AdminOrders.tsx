@@ -292,7 +292,7 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                       );
                 const paymentMoves: PaymentStatus[] = stripeManaged
                   ? []
-                  : nextPaymentStatuses(o.payment_status).filter((status) => status !== "partially_paid" && !(o.payment_status === "partially_paid" && status === "paid"));
+                  : nextPaymentStatuses(o.payment_status).filter((status) => status !== "partially_paid" && status !== "paid");
                 return (
                   <TableRow key={o.id} className={busy ? "opacity-60" : undefined}>
                     <TableCell className="font-medium">{o.reference}</TableCell>
@@ -519,7 +519,7 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                             className="mt-1"
                             type="number"
                             min="0.01"
-                            max={(selected.balance_cents / 100).toFixed(2)}
+                            max={((selected.amount_paid_cents > 0 ? selected.balance_cents : selected.total_cents) / 100).toFixed(2)}
                             step="0.01"
                             value={recordAmount}
                             onChange={(event) => setRecordAmount(event.target.value)}
@@ -551,7 +551,7 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                         </label>
                         <Button
                           size="sm"
-                          disabled={recordPaymentMutation.isPending || !recordReference.trim() || !Number.isFinite(Number(recordAmount)) || Number(recordAmount) <= 0 || Math.round(Number(recordAmount) * 100) > selected.balance_cents}
+                          disabled={recordPaymentMutation.isPending || !recordReference.trim() || !Number.isFinite(Number(recordAmount)) || Number(recordAmount) <= 0 || Math.round(Number(recordAmount) * 100) > (selected.amount_paid_cents > 0 ? selected.balance_cents : selected.total_cents)}
                           onClick={() => recordPaymentMutation.mutate({
                             id: selected.id,
                             amount_cents: Math.round(Number(recordAmount) * 100),
