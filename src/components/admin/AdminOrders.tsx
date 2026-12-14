@@ -539,17 +539,19 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                           </select>
                         </label>
                         <label className="block text-xs font-medium">
-                          Payment reference (optional)
+                          Payment reference / receipt ID
                           <Input
                             className="mt-1"
+                            required
                             value={recordReference}
                             maxLength={120}
                             onChange={(event) => setRecordReference(event.target.value)}
+                            placeholder="Bank transfer reference or staff receipt ID"
                           />
                         </label>
                         <Button
                           size="sm"
-                          disabled={recordPaymentMutation.isPending || !Number.isFinite(Number(recordAmount)) || Number(recordAmount) <= 0 || Math.round(Number(recordAmount) * 100) > selected.balance_cents}
+                          disabled={recordPaymentMutation.isPending || !recordReference.trim() || !Number.isFinite(Number(recordAmount)) || Number(recordAmount) <= 0 || Math.round(Number(recordAmount) * 100) > selected.balance_cents}
                           onClick={() => recordPaymentMutation.mutate({
                             id: selected.id,
                             amount_cents: Math.round(Number(recordAmount) * 100),
