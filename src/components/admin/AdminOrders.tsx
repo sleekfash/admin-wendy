@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { FileText, Loader2, Search } from "lucide-react";
-import { adminListOrders, adminSlipUrl, adminUpdateOrder, adminRenewTransferPaymentLink, adminRecordOrderPayment } from "@/lib/admin.functions";
+import { adminListOrders, adminSlipUrl, adminUpdateOrder, adminRenewTransferPaymentLink, adminRecordOrderPayment, adminCreateBalanceStripeLink } from "@/lib/admin.functions";
 import {
   ORDER_STATUSES,
   PAYMENT_STATUSES,
@@ -58,6 +58,7 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
   const slipUrl = useServerFn(adminSlipUrl);
   const renewTransferLink = useServerFn(adminRenewTransferPaymentLink);
   const recordOrderPayment = useServerFn(adminRecordOrderPayment);
+  const createBalanceStripeLink = useServerFn(adminCreateBalanceStripeLink);
   const queryClient = useQueryClient();
 
   const { data, isPending, isError, error, refetch } = useQuery({
@@ -99,6 +100,16 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
     },
     onError: (e: Error) => toast.error(e.message),
   });
+
+  async function issueBalanceCardLink(order: OrderRow) {
+    try {
+      const result = await createBalanceStripeLink({ data: { id: order.id } });
+      await navigator.clipboard.writeText(result.url);
+      toast.success(`Balance payment link copied: ${formatMoney(result.amountCents)} outstanding.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not create a balance payment link.");
+    }
+  }
 
   async function openSlip(order: OrderRow) {
     if (!order.slip_path) return;
@@ -469,6 +480,11 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                       <span>Balance due</span>
                       <span>{formatMoney(selected.balance_cents)}</span>
                     </p>
+                  )}
+                  {selected.payment_status === "partially_paid" && selected.balance_cents > 0 && (
+                    <Button size="sm" variant="outline" className="mt-2 w-full" onClick={() => issueBalanceCardLink(selected)}>
+                      Create Stripe balance payment link
+                    </Button>
                   )}
                   {selected.balance_cents > 0 &&
                     selected.status !== "cancelled" &&
