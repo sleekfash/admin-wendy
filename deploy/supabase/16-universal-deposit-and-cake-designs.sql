@@ -134,6 +134,9 @@ DECLARE
   current_order public.orders%ROWTYPE;
   next_paid integer;
   existing_payment uuid;
+  existing_amount integer;
+  existing_status text;
+  session_reference text;
 BEGIN
   IF _amount_cents IS NULL OR _amount_cents <= 0 THEN
     RAISE EXCEPTION 'Payment amount must be a positive number of cents';
@@ -151,11 +154,15 @@ BEGIN
     RAISE EXCEPTION 'Order not found';
   END IF;
 
-  SELECT id INTO existing_payment
+  session_reference := _metadata->>'stripe_session_id';
+  SELECT id, amount_cents, payment_status
+    INTO existing_payment, existing_amount, existing_status
   FROM public.order_payments
-  WHERE idempotency_key = _idempotency_key;
+  WHERE idempotency_key = _idempotency_key
+     OR (session_reference IS NOT NULL AND stripe_session_id = session_reference)
+  FOR UPDATE;
 
-  IF FOUND THEN
+  IF FOUND AND existing_status = 'succeeded' THEN
     RETURN QUERY
       SELECT current_order.payment_status,
              current_order.amount_paid_cents,
@@ -175,13 +182,26 @@ BEGIN
     RAISE EXCEPTION 'Payment exceeds the outstanding order balance';
   END IF;
 
-  INSERT INTO public.order_payments (
-    order_id, amount_cents, provider, payment_status,
-    provider_reference, idempotency_key, metadata, paid_at
-  ) VALUES (
-    _order_id, _amount_cents, _provider, 'succeeded',
-    _provider_reference, _idempotency_key, coalesce(_metadata, '{}'::jsonb), now()
-  );
+  IF existing_payment IS NOT NULL THEN
+    IF existing_status <> 'pending' OR existing_amount <> _amount_cents THEN
+      RAISE EXCEPTION 'Pending payment does not match the verified Stripe amount';
+    END IF;
+    UPDATE public.order_payments
+    SET payment_status = 'succeeded',
+        provider_reference = _provider_reference,
+        idempotency_key = _idempotency_key,
+        metadata = coalesce(metadata, '{}'::jsonb) || coalesce(_metadata, '{}'::jsonb),
+        paid_at = now()
+    WHERE id = existing_payment;
+  ELSE
+    INSERT INTO public.order_payments (
+      order_id, amount_cents, provider, payment_status,
+      provider_reference, idempotency_key, metadata, paid_at
+    ) VALUES (
+      _order_id, _amount_cents, _provider, 'succeeded',
+      _provider_reference, _idempotency_key, coalesce(_metadata, '{}'::jsonb), now()
+    );
+  END IF;
 
   next_paid := current_order.amount_paid_cents + _amount_cents;
 
