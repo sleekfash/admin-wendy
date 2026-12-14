@@ -623,7 +623,7 @@ function CheckoutPage() {
               <div>
                 <Label htmlFor="policies-accepted">I accept the ordering policies.</Label>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Custom cakes require at least two weeks&rsquo; notice and a CAD $70 minimum deposit,
+                  Custom cakes require at least two weeks&rsquo; notice. All products use the 70% deposit policy, with delivery collected in full.
                   or full payment at checkout. Paid options are included in the total; any remaining balance is due before pickup or delivery. Delivery is
                   $30 in Etobicoke or $35 across the GTA zones. Changes and cancellations follow
                   the visible terms below. Payments are non-refundable once confirmed. Read the
