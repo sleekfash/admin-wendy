@@ -58,6 +58,7 @@ export const placeOrder = createServerFn({ method: "POST" })
         deposit_cents: l.deposit_cents,
         deposit_percent: l.deposit_percent,
         options: l.options,
+        design_specification: l.design_specification,
       })),
     };
   });
