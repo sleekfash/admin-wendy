@@ -56,7 +56,7 @@ export const FAQS = [
   },
   {
     q: "How do I pay and hold my date?",
-    a: "Everyday items are paid in full. Custom cakes require the deposit shown when ordering, with the balance due before pickup or delivery. A booking is held only after the payment is confirmed.",
+    a: "All products require a 70% deposit, with no minimum, or may be paid in full. Delivery is collected in full; the remaining 30% of product costs is due before pickup or delivery. A booking is held only after the payment is confirmed.",
   },
   {
     q: "How are custom cake prices worked out?",
