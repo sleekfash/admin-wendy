@@ -67,5 +67,5 @@ test("canonical cake repair sets all authoritative prices and follow-up migratio
     new URL("../deploy/supabase/16-universal-deposit-and-cake-designs.sql", import.meta.url),
     "utf8",
   );
-  assert.match(followUp, /key = '6-inch-1-layer'[\\s\\S]*available = false/);
+  assert.match(followUp, /key = '6-inch-1-layer'[\s\S]*available = false/);
 });
