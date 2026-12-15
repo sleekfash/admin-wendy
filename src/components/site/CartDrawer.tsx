@@ -89,6 +89,9 @@ export function CartDrawer({ className = "" }: { className?: string }) {
                           {item.design_specification.mode === "recreate" ? "Recreate" : "Build your cake"}
                           {item.design_specification.colour_specification ? " · " + item.design_specification.colour_specification : ""}
                           {item.design_specification.decoration_character ? " · " + item.design_specification.decoration_character : ""}
+                          {item.design_specification.occasion_theme ? " · " + item.design_specification.occasion_theme : ""}
+                          {item.design_specification.design_description ? " · " + item.design_specification.design_description : ""}
+                          {item.design_specification.reference_image_path ? " · Inspiration image attached" : ""}
                         </p>
                       )}
                       {Object.entries(item.options).length > 0 && (
