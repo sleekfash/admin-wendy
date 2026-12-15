@@ -2,11 +2,12 @@ import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ShoppingBag } from "lucide-react";
+import { ImagePlus, ShoppingBag, X } from "lucide-react";
 import { toast } from "sonner";
 import { formatMoney, packLabel, type ShopProduct } from "@/lib/shop";
 import { useCart } from "@/lib/cart";
-import { previewCart } from "@/lib/orders.functions";
+import { previewCart, prepareCakeReferenceUpload } from "@/lib/orders.functions";
+import { supabase } from "@/integrations/supabase/client";
 import { CUSTOM_CAKE_RULE_GROUPS, isCustomCakeProduct } from "@/lib/custom-cake-contract";
 
 const { sizeLayers, extraTiers, tieringFee, fondantCovering } = CUSTOM_CAKE_RULE_GROUPS;
@@ -39,6 +40,7 @@ export function AddToBasket({
   mode?: "build" | "recreate";
 }) {
   const preview = useServerFn(previewCart);
+  const prepareReferenceUpload = useServerFn(prepareCakeReferenceUpload);
   const { add } = useCart();
   const [selections, setSelected] = useState<Record<string, string[]>>({});
   const [quantity, setQuantity] = useState(1);
@@ -48,15 +50,21 @@ export function AddToBasket({
     .filter(Boolean)
     .join("; ");
   const [decorationCharacter, setDecorationCharacter] = useState("");
+  const [occasionTheme, setOccasionTheme] = useState("");
+  const [designDescription, setDesignDescription] = useState("");
+  const [referenceImagePath, setReferenceImagePath] = useState("");
+  const [referencePreview, setReferencePreview] = useState("");
+  const [uploadingReference, setUploadingReference] = useState(false);
   const recreate = mode === "recreate";
-  const designSpecification = recreate
-    ? {
-        mode: "recreate" as const,
-        ...(design?.slug ? { design_reference_slug: design.slug } : {}),
-        colour_specification: effectiveColourSpecification,
-        decoration_character: decorationCharacter.trim(),
-      }
-    : { mode: "build" as const, ...(design?.slug ? { design_reference_slug: design.slug } : {}) };
+  const designSpecification = {
+    mode: recreate ? ("recreate" as const) : ("build" as const),
+    ...(design?.slug ? { design_reference_slug: design.slug } : {}),
+    ...(effectiveColourSpecification ? { colour_specification: effectiveColourSpecification } : {}),
+    ...(decorationCharacter.trim() ? { decoration_character: decorationCharacter.trim() } : {}),
+    ...(occasionTheme.trim() ? { occasion_theme: occasionTheme.trim() } : {}),
+    ...(designDescription.trim() ? { design_description: designDescription.trim() } : {}),
+    ...(referenceImagePath ? { reference_image_path: referenceImagePath } : {}),
+  };
 
   const [customizing, setCustomizing] = useState(false);
   const customizationId = useId();
@@ -335,6 +343,74 @@ export function AddToBasket({
         </div>
       )}
 
+      {customCake && (
+        <section className="mt-6 space-y-4 rounded-xl border border-border bg-background p-4" aria-labelledby="cake-design-brief">
+          <div>
+            <h3 id="cake-design-brief" className="font-display text-xl">Tell us about your design</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Share your idea and one inspiration photo. Wendy will use these details when preparing your cake.</p>
+          </div>
+          <label className="block text-sm font-semibold">
+            Occasion or theme (optional)
+            <input maxLength={120} value={occasionTheme} onChange={(event) => setOccasionTheme(event.target.value)}
+              placeholder="e.g. 5th birthday, wedding, graduation, safari"
+              className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm font-normal" />
+          </label>
+          <label className="block text-sm font-semibold">
+            Describe the cake you have in mind (optional)
+            <textarea maxLength={500} rows={4} value={designDescription}
+              onChange={(event) => setDesignDescription(event.target.value)}
+              placeholder="Describe the design, wording, decorations, layout or anything Wendy should know."
+              className="mt-2 w-full rounded-md border border-input bg-background p-3 text-sm font-normal" />
+            <span className="mt-1 block text-right text-xs font-normal text-muted-foreground">{designDescription.length}/500</span>
+          </label>
+          <div>
+            <label className="block text-sm font-semibold" htmlFor={`${customizationId}-reference`}>One inspiration image (optional)</label>
+            <p className="mt-1 text-xs text-muted-foreground">JPEG, PNG, WebP or HEIC. Maximum 5 MB. Your image is private and only shared with the bakery for this order.</p>
+            {referencePreview ? (
+              <div className="mt-3 flex items-start gap-3">
+                <img src={referencePreview} alt="Cake inspiration preview" className="h-28 w-28 rounded-lg border object-cover" />
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">{uploadingReference ? "Uploading securely…" : "Image ready to attach"}</p>
+                  <button type="button" disabled={uploadingReference} onClick={() => { setReferencePreview(""); setReferenceImagePath(""); }}
+                    className="inline-flex items-center gap-1 text-sm font-semibold text-destructive"><X className="h-4 w-4"/>Remove image</button>
+                </div>
+              </div>
+            ) : (
+              <label htmlFor={`${customizationId}-reference`} className="mt-3 flex cursor-pointer items-center justify-center gap-3 rounded-lg border border-dashed border-input p-5 text-sm font-semibold hover:bg-secondary">
+                <ImagePlus className="h-5 w-5" /> Choose inspiration image
+              </label>
+            )}
+            <input id={`${customizationId}-reference`} type="file" accept="image/jpeg,image/png,image/webp,image/heic"
+              className="sr-only" disabled={uploadingReference}
+              onChange={async (event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (!file) return;
+                const allowed = ["image/jpeg", "image/png", "image/webp", "image/heic"];
+                if (!allowed.includes(file.type) || file.size > 5 * 1024 * 1024) {
+                  toast.error("Choose a JPG, PNG, WebP or HEIC image up to 5 MB.");
+                  return;
+                }
+                setUploadingReference(true);
+                const previewUrl = URL.createObjectURL(file);
+                try {
+                  const uploadId = crypto.randomUUID();
+                  const target = await prepareReferenceUpload({ data: { uploadId, contentType: file.type as "image/jpeg" | "image/png" | "image/webp" | "image/heic", size: file.size } });
+                  const { error } = await supabase.storage.from("customer-design-references").uploadToSignedUrl(target.path, target.token, file, { contentType: file.type, upsert: false });
+                  if (error) throw error;
+                  setReferenceImagePath(target.path);
+                  setReferencePreview(previewUrl);
+                } catch {
+                  URL.revokeObjectURL(previewUrl);
+                  toast.error("The inspiration image could not be uploaded. Please try again.");
+                } finally {
+                  setUploadingReference(false);
+                }
+              }} />
+          </div>
+        </section>
+      )}
+
       {visibleGroups.length > 0 && (
         <div
           id={customCake ? `${customizationId}-extras` : undefined}
@@ -467,7 +543,7 @@ export function AddToBasket({
         </label>
         <button
           type="button"
-          disabled={pricing.isFetching || (customCake && (!line || Boolean(pricingError))) || (recreate && (!effectiveColourSpecification || !decorationCharacter.trim()))}
+          disabled={pricing.isFetching || uploadingReference || (customCake && (!line || Boolean(pricingError))) || (recreate && (!effectiveColourSpecification || !decorationCharacter.trim()))}
           onClick={() => {
             const missing = groups.find(
               (group) => group.required && (selected[group.key]?.length ?? 0) === 0,
