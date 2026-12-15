@@ -40,7 +40,7 @@ export const itemSchema = z.object({
     decoration_character: z.string().trim().max(120).optional(),
     occasion_theme: z.string().trim().max(120).optional(),
     design_description: z.string().trim().max(500).optional(),
-    reference_image_path: z.string().regex(/^[a-f0-9-]{36}\\.(?:jpg|png|webp|heic)$/i).optional(),
+    reference_image_path: z.string().regex(/^[a-f0-9-]{36}\.(?:jpg|png|webp|heic)$/i).optional(),
   }).optional(),
 });
 
