@@ -562,7 +562,9 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                             id: selected.id,
                             amount_cents: Math.round(Number(recordAmount) * 100),
                             provider: recordProvider,
-                            provider_reference: recordReference.trim() || undefined,
+                            ...(recordReference.trim()
+                              ? { provider_reference: recordReference.trim() }
+                              : {}),
                           })}
                         >
                           {recordPaymentMutation.isPending ? "Recording…" : "Record payment"}
