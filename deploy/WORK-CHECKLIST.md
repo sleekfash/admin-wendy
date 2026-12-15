@@ -194,3 +194,15 @@ This section supersedes the earlier WB-A04 and 11 December payment notes where t
 - Migration 14 remains explicitly excluded and is not required for this correction. Migration 20 is a new, narrowly scoped migration; it must be applied only after confirming migration 19 is present on the target Preview Supabase project.
 - Deployment of application code alone cannot resolve the database policy mismatch. Before claiming the Preview is fixed, apply migration 20 to the isolated Preview Supabase project, verify anonymous reads of visible categories and available products plus authenticated admin visibility, then reload the Preview and confirm all expected catalogue cards and option data render.
 - Do not apply migration 20 to Production without separate owner approval. Do not change production environment variables, live records, Stripe settings, or payment/order data.
+
+
+## Preview database correction applied and SSR verified — 15 December 2026
+
+- Reconnected Supabase access through the Sleek-vercel connection and confirmed the isolated staging project `zwvyzfsfvfffvcfrumfa` is ACTIVE_HEALTHY (`wendys-bakehouse-staging`, eu-west-2).
+- Confirmed migration 19 is already applied. Inspected the live policies and verified the old combined policies on `categories` and `products` call the public `is_admin()` wrapper while anon EXECUTE is revoked.
+- Applied migration 20, `20_public_catalogue_role_policy_fix`, to the isolated staging project only. Supabase recorded version `20261215180808`. Migration 14 was not applied.
+- Post-migration policy inspection confirms anon policies are limited to `visible = true` categories and `available = true` products, with no role-helper invocation. Authenticated policies use `private.is_admin()` for admin visibility. Existing admin-manage and staff-read policies remain present.
+- Re-fetched the latest Preview deployment's `/menu` route after the migration. HTTP 200 response now contains server-rendered catalogue data: 2 categories, 12 products and their option data. The previous 0-item catalogue fallback is absent from the returned HTML.
+- Queried Vercel runtime logs for the same deployment after the migration; no error, fatal, or warning records were returned in the checked 10-minute window.
+- Remaining acceptance: owner should hard-refresh the mobile/browser Preview page and confirm the hydrated page displays the same catalogue, category filters and images. The server-side response now proves the catalogue request is succeeding; client-side interaction and visual rendering still require browser confirmation.
+- Scope: no Production database or deployment changes, no customer/order/payment records changed, no Stripe changes, no merge. Migration 14 remains excluded.
