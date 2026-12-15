@@ -154,6 +154,9 @@ function CheckoutPage() {
             spec.design_reference_slug ? `Reference: ${spec.design_reference_slug}` : "",
             spec.colour_specification ? `Colours: ${spec.colour_specification}` : "",
             spec.decoration_character ? `Character: ${spec.decoration_character}` : "",
+            spec.occasion_theme ? `Theme: ${spec.occasion_theme}` : "",
+            spec.design_description ? `Design description: ${spec.design_description}` : "",
+            spec.reference_image_path ? "Customer inspiration image attached (private admin access)." : "",
           ].filter(Boolean).join("; ")
         : "";
       return `• ${line.quantity} × ${line.name}${opts ? ` (${opts})` : ""} — ${formatMoney(line.line_total_cents)}${deposit}${designDetails ? `\n  ${designDetails}` : ""}`;
