@@ -206,9 +206,15 @@ try {
     assert.equal(startingPrice(cake, groups), 13000);
   });
   const topper = { group_key: "cake-add-ons", choice_key: "simple-edible-topper" };
-  const [topperLine] = await priceLines([{ ...req, choices: [...req.choices, topper] }]);
-  check("topper-only customization quotes without a stacking fee", () => {
-    assert.equal(topperLine.unit_total_cents, line.unit_total_cents + 2500);
+  const largerBaseChoices = [{ group_key: "size-layers", choice_key: "6-inch-3-layers" }];
+  const [largerBaseLine] = await priceLines([{ ...req, choices: largerBaseChoices }]);
+  const [topperLine] = await priceLines([{ ...req, choices: [...largerBaseChoices, topper] }]);
+  check("topper-only customization adds its price without a stacking fee", () => {
+    assert.equal(topperLine.unit_total_cents, largerBaseLine.unit_total_cents + 2500);
+    assert.equal(
+      topperLine.options_snapshot.some((o) => o.group_key === "cake-add-ons" && o.choice_key === topper.choice_key),
+      true,
+    );
     assert.equal(
       topperLine.options_snapshot.some((o) => o.group_key === "tiering-fee"),
       false,
