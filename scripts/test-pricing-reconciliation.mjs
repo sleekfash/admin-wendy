@@ -29,6 +29,19 @@ try {
           }));
         },
       },
+      {
+        name: "public-pricing-fixture",
+        setup(b) {
+          b.onResolve({ filter: /^@supabase\\/supabase-js$/ }, () => ({
+            path: "supabase-js-fixture",
+            namespace: "pricing-fixture",
+          }));
+          b.onLoad({ filter: /.*/, namespace: "pricing-fixture" }, () => ({
+            contents: "export const createClient = () => globalThis.__PRICING_TEST_DB;",
+            loader: "js",
+          }));
+        },
+      },
     ],
   });
   const fixture = JSON.parse(
@@ -37,7 +50,7 @@ try {
   const data = structuredClone(fixture);
   globalThis.__PRICING_TEST_DB = {
     from(table) {
-      let rows = data[table] ?? [];
+      let rows = [...(data[table] ?? [])];
       const q = {
         select() {
           return q;
@@ -50,8 +63,19 @@ try {
           rows = rows.filter((r) => r[k] === v);
           return q;
         },
-        then(resolve) {
-          return Promise.resolve({ data: rows, error: null }).then(resolve);
+        order(k) {
+          rows = [...rows].sort((a, b) => String(a[k] ?? "").localeCompare(String(b[k] ?? "")));
+          return q;
+        },
+        limit(count) {
+          rows = rows.slice(0, count);
+          return q;
+        },
+        maybeSingle() {
+          return Promise.resolve({ data: rows[0] ?? null, error: null });
+        },
+        then(resolve, reject) {
+          return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
         },
       };
       return q;
