@@ -109,6 +109,33 @@ export async function createPricedOrder(
 ): Promise<CreatedOrder> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const cart = await priceOrderBasket(data);
+  // Customer inspiration uploads are private. Verify each attached object
+  // exists, stays within the size limit, and matches its declared image type.
+  for (const item of data.items) {
+    const path = item.design_specification?.reference_image_path;
+    if (!path) continue;
+    if (!/^[a-f0-9-]{36}\.(?:jpg|png|webp|heic)$/i.test(path)) {
+      throw new Error("The cake inspiration image reference is invalid. Please upload it again.");
+    }
+    const extension = path.split(".").pop()?.toLowerCase();
+    const mime = extension === "jpg" ? "image/jpeg"
+      : extension === "png" ? "image/png"
+      : extension === "webp" ? "image/webp"
+      : extension === "heic" ? "image/heic" : null;
+    if (!mime) throw new Error("The cake inspiration image format is not supported.");
+    const bucket = supabaseAdmin.storage.from("customer-design-references");
+    const { data: image, error } = await bucket.download(path);
+    if (error || !image || image.size === 0 || image.size > 5 * 1024 * 1024) {
+      throw new Error("The cake inspiration image could not be verified. Please upload it again.");
+    }
+    const header = new Uint8Array(await image.slice(0, 64).arrayBuffer());
+    const { matchesReceiptImage } = await import("@/lib/transfer-receipt.server");
+    if (image.type !== mime || !matchesReceiptImage(header, mime as "image/jpeg" | "image/png" | "image/webp" | "image/heic")) {
+      await bucket.remove([path]);
+      throw new Error("The cake inspiration image is invalid. Please upload a JPG, PNG, WebP or HEIC image.");
+    }
+  }
+
   const lines = toLines(cart);
 
   const reference = `WB-${new Date().getFullYear().toString().slice(2)}${Math.floor(
