@@ -172,3 +172,12 @@ This section supersedes the earlier WB-A04 and 11 December payment notes where t
 - Staging migrations 16, 17 and 18 are required for universal deposits, payment ledger, partial-payment transitions and RPC fixes.
 - Migration 14 remains excluded.
 - Delivery distance bands are preloaded but distance mode must not be activated until the bakery origin postal code is verified.
+
+
+## Preview catalogue loading investigation — 15 December 2026
+
+- Owner reported the catalogue fallback message on the feature Preview, not Production. Production menu endpoint previously returned the catalogue data; this does not prove Preview hydration or browser-side query success.
+- Source inspection confirms `/menu` calls `catalogQueryOptions`, whose `getCatalog` server function reads `categories`, `products`, `product_option_groups`, and `product_option_choices` using the public Supabase URL and publishable key. The route loader intentionally catches errors, while React Query retries once; therefore an HTTP 200 page response with skeleton markup is not proof of a successful catalogue request.
+- The 13 December WB-A06 evidence records global Vercel Preview URL/project identity as the isolated staging project `zwvyzfsfvfffvcfrumfa`. Current tool access cannot independently read Vercel environment values or Supabase diagnostics. Do not change environment variables or database policies based on inference.
+- Commit `d01a564d094877cd03ab02b2dcb80f3c7dd35d3a` adds safe server-side diagnostics for missing/invalid public Supabase configuration and table-specific Supabase query errors (message/code/details/hint only; no credentials or request headers). This is diagnostic hardening, not a confirmed root-cause fix.
+- Next: allow CI and Vercel Preview to build the diagnostic commit; reproduce the Preview catalogue request; inspect the new server log entry to distinguish missing configuration, network/timeout, RLS/table access, and query/schema errors. Then make only the evidence-supported correction and verify categories/products/options on desktop and mobile. No Production, database, payment, order or migration changes were made. Migration 14 remains excluded.
