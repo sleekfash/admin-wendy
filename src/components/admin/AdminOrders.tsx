@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { FileText, Loader2, Search } from "lucide-react";
-import { adminListOrders, adminSlipUrl, adminUpdateOrder, adminRenewTransferPaymentLink, adminRecordOrderPayment, adminCreateBalanceStripeLink } from "@/lib/admin.functions";
+import { adminListOrders, adminSlipUrl, adminCakeReferenceUrl, adminUpdateOrder, adminRenewTransferPaymentLink, adminRecordOrderPayment, adminCreateBalanceStripeLink } from "@/lib/admin.functions";
 import {
   ORDER_STATUSES,
   PAYMENT_STATUSES,
@@ -59,12 +59,17 @@ function designSpecificationSummary(value: unknown): string | null {
     design_reference_slug?: string;
     colour_specification?: string;
     decoration_character?: string;
+    occasion_theme?: string;
+    design_description?: string;
+    reference_image_path?: string;
   };
   const parts = [
     spec.mode === "recreate" ? "Recreate" : spec.mode === "build" ? "Build" : "",
     spec.design_reference_slug ? "Reference: " + spec.design_reference_slug : "",
     spec.colour_specification ? "Colours: " + spec.colour_specification : "",
     spec.decoration_character ? "Character: " + spec.decoration_character : "",
+    spec.occasion_theme ? "Theme: " + spec.occasion_theme : "",
+    spec.design_description ? "Design: " + spec.design_description : "",
   ].filter(Boolean);
   return parts.length ? parts.join(" · ") : null;
 }
@@ -73,6 +78,7 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
   const listOrders = useServerFn(adminListOrders);
   const updateOrder = useServerFn(adminUpdateOrder);
   const slipUrl = useServerFn(adminSlipUrl);
+  const cakeReferenceUrl = useServerFn(adminCakeReferenceUrl);
   const renewTransferLink = useServerFn(adminRenewTransferPaymentLink);
   const recordOrderPayment = useServerFn(adminRecordOrderPayment);
   const createBalanceStripeLink = useServerFn(adminCreateBalanceStripeLink);
@@ -449,6 +455,20 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                             {designSpecificationSummary(item.design_specification)}
                           </span>
                         )}
+                        {item.design_specification && typeof item.design_specification === "object" &&
+                          typeof (item.design_specification as { reference_image_path?: unknown }).reference_image_path === "string" && (
+                            <button type="button" className="mt-1 block text-xs font-semibold underline"
+                              onClick={async () => {
+                                try {
+                                  const result = await cakeReferenceUrl({ data: { path: (item.design_specification as { reference_image_path: string }).reference_image_path } });
+                                  window.open(result.url, "_blank", "noopener,noreferrer");
+                                } catch {
+                                  toast.error("Could not open the cake inspiration image.");
+                                }
+                              }}>
+                              View customer inspiration image
+                            </button>
+                          )}
                         {Array.isArray(item.options_snapshot) &&
                           item.options_snapshot.length > 0 && (
                             <span className="block text-xs text-muted-foreground">
