@@ -23,6 +23,26 @@ function publicClient() {
   const key =
     process.env["SUPABASE_PUBLISHABLE_KEY"] || import.meta.env["VITE_SUPABASE_PUBLISHABLE_KEY"];
   const url = process.env["SUPABASE_URL"] || import.meta.env["VITE_SUPABASE_URL"];
+
+  // Fail with an actionable, non-secret diagnostic instead of allowing the
+  // Supabase SDK to throw an opaque "URL/key required" error.
+  const missing = [
+    ...(!url ? ["SUPABASE_URL (or VITE_SUPABASE_URL)"] : []),
+    ...(!key ? ["SUPABASE_PUBLISHABLE_KEY (or VITE_SUPABASE_PUBLISHABLE_KEY)"] : []),
+  ];
+  if (missing.length) {
+    throw new Error(`[catalog:config] Missing Preview/server environment variable(s): ${missing.join(", ")}`);
+  }
+  try {
+    const parsed = new URL(url);
+    if (parsed.protocol !== "https:" && parsed.hostname !== "localhost") {
+      throw new Error("Supabase URL must use HTTPS");
+    }
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "invalid URL";
+    throw new Error(`[catalog:config] Invalid Supabase URL: ${reason}`);
+  }
+
   return createClient<AppDatabase>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
@@ -73,10 +93,25 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async () => 
         .order("sort_order"),
     ]);
 
-    if (cats.error) throw new Error(cats.error.message);
-    if (prods.error) throw new Error(prods.error.message);
-    if (groups.error) throw new Error(groups.error.message);
-    if (choices.error) throw new Error(choices.error.message);
+    const failures = [
+      ["categories", cats.error],
+      ["products", prods.error],
+      ["product_option_groups", groups.error],
+      ["product_option_choices", choices.error],
+    ] as const;
+    for (const [table, error] of failures) {
+      if (!error) continue;
+      // Supabase errors are safe to log here: never include request headers,
+      // API keys, service credentials, or customer/order data.
+      const detail = [
+        error.message,
+        error.code ? `code=${error.code}` : undefined,
+        error.details ? `details=${error.details}` : undefined,
+        error.hint ? `hint=${error.hint}` : undefined,
+      ].filter(Boolean).join("; ");
+      console.error(`[catalog:query] ${table}: ${detail}`);
+      throw new Error(`[catalog:query] ${table}: ${detail}`);
+    }
 
     const categories = (cats.data ?? []).filter((c) => isCakeCollection(c.slug));
     const categoryIds = new Set(categories.map((c) => c.id));
