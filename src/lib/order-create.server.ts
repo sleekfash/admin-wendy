@@ -133,7 +133,9 @@ export async function createPricedOrder(
       due_now_cents: cart.due_now_cents,
       delivery_fee_cents: cart.delivery.fee_cents,
       total_cents: cart.total_cents,
-      balance_cents: cart.balance_cents,
+      // No money is considered received until the payment ledger confirms it.
+      // The full order remains outstanding while the initial deposit is pending.
+      balance_cents: cart.total_cents,
       delivery_postal_code: cart.delivery.postal_code,
       delivery_snapshot: cart.delivery,
       deposit_percent: cart.payment_choice === "deposit" ? 70 : null,
