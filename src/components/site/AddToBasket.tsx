@@ -184,7 +184,7 @@ export function AddToBasket({
       {customCake && sizeGroup && (
         <div className="mt-5 space-y-3">
           <label className="block text-sm font-semibold">
-            Choose size and layers
+            Step 1 — Choose size and layers
             <select
               className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm font-normal"
               value={size}
@@ -290,10 +290,10 @@ export function AddToBasket({
         </div>
       )}
 
-      {recreate && customCake && (
+      {customCake && (
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <fieldset className="sm:col-span-2">
-            <legend className="text-sm font-semibold">Colour specification</legend>
+            <legend className="text-sm font-semibold">Step 2 — Colour specification</legend>
             <p className="mt-1 text-xs text-muted-foreground">Choose one or more colours, then add exact shades or a colour combination if needed.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {RECREATE_COLOURS.map((colour) => {
@@ -330,7 +330,7 @@ export function AddToBasket({
             </label>
           </fieldset>
           <label className="block text-sm font-semibold">
-            Decoration character
+            Decoration character (optional)
             <input
               required
               maxLength={120}
