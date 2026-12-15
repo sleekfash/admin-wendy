@@ -183,3 +183,14 @@ This section supersedes the earlier WB-A04 and 11 December payment notes where t
 - Next: allow CI and Vercel Preview to build the diagnostic commit; reproduce the Preview catalogue request; inspect the new server log entry to distinguish missing configuration, network/timeout, RLS/table access, and query/schema errors. Then make only the evidence-supported correction and verify categories/products/options on desktop and mobile. No Production, database, payment, order or migration changes were made. Migration 14 remains excluded.
 
 - Diagnostic Preview build `dpl_8Jo3gpwHCMcEgNr3jpTcMozHvWZB` reached READY for commit `d01a564d094877cd03ab02b2dcb80f3c7dd35d3a`; its `/menu` route returned HTTP 200. A server-side runtime-log query immediately after the request returned no error/warning records. Because this fetch does not execute browser JavaScript, it did not reproduce the hydrated React Query request and does not clear the catalogue failure.
+
+
+## Confirmed Preview catalogue failure and corrective migration — 15 December 2026
+
+- Owner screenshot confirmed the diagnostic Preview still showed the catalogue fallback and zero items.
+- Vercel runtime logs for deployment `dpl_8Jo3gpwHCMcEgNr3jpTcMozHvWZB` captured repeated `GET /_serverFn/2a45d9b79d4ba9547992f1eac18039c2bae0ddf7df7670a8638b3bf5e0a6962f` failures: `[catalog:query] categories: permission denied for function is_admin; code=42501`.
+- Root cause: migration 19 revokes EXECUTE on `public.is_admin()` from `anon`, but the older combined public SELECT policies on `categories` and `products` still call `public.is_admin()`. Anonymous catalogue reads therefore fail before product rendering.
+- Added `deploy/supabase/20-public-catalogue-role-policy-fix.sql` in commit `b798762bc13af57a10271520cddf834cda6dbdbc`. It separates anonymous SELECT policies (visible categories / available products only) from authenticated SELECT policies (same public rows plus admin access via `private.is_admin()`). It grants SELECT only on the two public catalogue tables. No data changes or order/customer/payment access changes.
+- Migration 14 remains explicitly excluded and is not required for this correction. Migration 20 is a new, narrowly scoped migration; it must be applied only after confirming migration 19 is present on the target Preview Supabase project.
+- Deployment of application code alone cannot resolve the database policy mismatch. Before claiming the Preview is fixed, apply migration 20 to the isolated Preview Supabase project, verify anonymous reads of visible categories and available products plus authenticated admin visibility, then reload the Preview and confirm all expected catalogue cards and option data render.
+- Do not apply migration 20 to Production without separate owner approval. Do not change production environment variables, live records, Stripe settings, or payment/order data.
