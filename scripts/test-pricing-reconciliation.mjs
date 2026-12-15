@@ -209,8 +209,13 @@ try {
   const largerBaseChoices = [{ group_key: "size-layers", choice_key: "6-inch-3-layers" }];
   const [largerBaseLine] = await priceLines([{ ...req, choices: largerBaseChoices }]);
   const [topperLine] = await priceLines([{ ...req, choices: [...largerBaseChoices, topper] }]);
-  check("topper-only customization adds its price without a stacking fee", () => {
-    assert.equal(topperLine.unit_total_cents, largerBaseLine.unit_total_cents + 2500);
+  check("topper price contributes above the canonical minimum without a stacking fee", () => {
+    const baseChoice = data.product_option_choices.find((choice) => choice.key === "6-inch-3-layers");
+    const topperChoice = data.product_option_choices.find((choice) => choice.key === topper.choice_key);
+    assert.equal(
+      topperLine.unit_total_cents,
+      Math.max(13_000, baseChoice.price_delta_cents + topperChoice.price_delta_cents),
+    );
     assert.equal(
       topperLine.options_snapshot.some((o) => o.group_key === "cake-add-ons" && o.choice_key === topper.choice_key),
       true,
@@ -270,16 +275,17 @@ try {
   console.log("PASS conflicting and unavailable stacking fees fail closed");
   const oldMinimum = cake.buttercream_minimum_cents;
   cake.buttercream_minimum_cents = 13500;
-  await assert.rejects(() => priceLines([req]), /minimum/);
-  check("dynamic database minimum excludes old configuration", () =>
+  const [canonicalMinimumLine] = await priceLines([req]);
+  check("legacy product minimum fields do not override the canonical server minimum", () => {
+    assert.equal(canonicalMinimumLine.unit_total_cents, 13000);
     assert.equal(
       startingPrice(
         cake,
         groups.filter((g) => g.key !== "cake-add-ons"),
       ),
-      15000,
-    ),
-  );
+      13000,
+    );
+  });
   cake.buttercream_minimum_cents = oldMinimum;
   const category = data.categories.find((c) => c.id === cake.category_id);
   category.visible = false;
