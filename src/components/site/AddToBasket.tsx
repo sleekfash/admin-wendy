@@ -50,7 +50,12 @@ export function AddToBasket({
   const [decorationCharacter, setDecorationCharacter] = useState("");
   const recreate = mode === "recreate";
   const designSpecification = recreate
-    ? { mode: "recreate" as const, design_reference_slug: design?.slug, colour_specification: effectiveColourSpecification, decoration_character: decorationCharacter.trim() }
+    ? {
+        mode: "recreate" as const,
+        ...(design?.slug ? { design_reference_slug: design.slug } : {}),
+        colour_specification: effectiveColourSpecification,
+        decoration_character: decorationCharacter.trim(),
+      }
     : { mode: "build" as const, ...(design?.slug ? { design_reference_slug: design.slug } : {}) };
 
   const [customizing, setCustomizing] = useState(false);
