@@ -192,6 +192,31 @@ export const getTransferPayment = createServerFn({ method: "POST" })
     };
   });
 
+const cakeReferenceUploadSchema = z.object({
+  uploadId: z.string().uuid(),
+  contentType: z.enum(["image/jpeg", "image/png", "image/webp", "image/heic"]),
+  size: z.number().int().positive().max(5 * 1024 * 1024),
+});
+
+/** Issue a one-file, short-lived upload capability for a private cake reference. */
+export const prepareCakeReferenceUpload = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => cakeReferenceUploadSchema.parse(input))
+  .handler(async ({ data }) => {
+    const supabaseAdmin = await adminDb();
+    const extension = ({
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+      "image/heic": "heic",
+    } as const)[data.contentType];
+    const path = `${data.uploadId}.${extension}`;
+    const { data: upload, error } = await supabaseAdmin.storage
+      .from("customer-design-references")
+      .createSignedUploadUrl(path, { upsert: false });
+    if (error || !upload) throw new Error("Could not prepare your inspiration image. Please try again.");
+    return { path, token: upload.token };
+  });
+
 const receiptUploadSchema = z.object({
   reference: z.string().trim().min(4).max(40),
   access: z.string().regex(/^[a-f0-9]{64}$/),
