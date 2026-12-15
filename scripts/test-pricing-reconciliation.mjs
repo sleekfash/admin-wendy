@@ -32,7 +32,7 @@ try {
       {
         name: "public-pricing-fixture",
         setup(b) {
-          b.onResolve({ filter: /^@supabase\\/supabase-js$/ }, () => ({
+          b.onResolve({ filter: /^@supabase\/supabase-js$/ }, () => ({
             path: "supabase-js-fixture",
             namespace: "pricing-fixture",
           }));
