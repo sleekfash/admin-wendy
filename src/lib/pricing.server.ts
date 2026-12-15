@@ -33,6 +33,9 @@ export type DesignSpecification = {
   design_reference_slug?: string | undefined;
   colour_specification?: string | undefined;
   decoration_character?: string | undefined;
+  occasion_theme?: string | undefined;
+  design_description?: string | undefined;
+  reference_image_path?: string | undefined;
 };
 
 export type LineRequest = {
