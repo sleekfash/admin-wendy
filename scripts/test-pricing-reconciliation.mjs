@@ -44,6 +44,13 @@ try {
       },
     ],
   });
+  await build({
+    entryPoints: ["src/lib/payment-selection.ts"],
+    outfile: join(temp, "payment.mjs"),
+    bundle: true,
+    platform: "node",
+    format: "esm",
+  });
   const fixture = JSON.parse(
     await readFile("scripts/fixtures/public-catalog-2026-10-14.json", "utf8"),
   );
@@ -85,6 +92,7 @@ try {
     pathToFileURL(join(temp, "public.mjs")).href
   );
   const { priceLines } = await import(pathToFileURL(join(temp, "server.mjs")).href);
+  const { applyCheckoutPaymentChoice } = await import(pathToFileURL(join(temp, "payment.mjs")).href);
   const cake = data.products.find((p) => p.slug === "tiered-celebration-cake");
   assert.ok(cake, "Cake must be present in the verified catalogue fixture");
   const groups = data.product_option_groups
@@ -161,12 +169,11 @@ try {
   check("actual checkout engine agrees with listing", () =>
     assert.equal(line.unit_total_cents, startingPrice(cake, groups)),
   );
-  check("deposit uses the authoritative price", () =>
-    assert.equal(
-      line.line_due_now_cents,
-      Math.round((line.line_total_cents * cake.deposit_percent) / 100),
-    ),
-  );
+  check("universal 70 percent deposit uses the authoritative price", () => {
+    const [depositLine] = applyCheckoutPaymentChoice([line], "deposit");
+    assert.equal(depositLine.line_due_now_cents, Math.round((line.line_total_cents * 70) / 100));
+    assert.equal(depositLine.deposit_percent, 70);
+  });
   await assert.rejects(
     () =>
       priceLines([
