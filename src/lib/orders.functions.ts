@@ -96,7 +96,7 @@ export const previewCart = createServerFn({ method: "POST" })
           quantity: i.quantity,
           choices: i.choices,
           notes: i.notes ?? null,
-          design_specification: i.design_specification,
+          ...(i.design_specification ? { design_specification: i.design_specification } : {}),
         })),
         data.fulfilment,
         data.delivery_postal_code ?? null,
