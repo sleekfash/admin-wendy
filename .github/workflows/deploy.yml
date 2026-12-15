@@ -31,7 +31,7 @@ jobs:
           SUPABASE_URL=http://127.0.0.1 SUPABASE_PUBLISHABLE_KEY=unit-test-only node scripts/test-pricing-reconciliation.mjs
           node --experimental-strip-types --test tests/order-access.test.ts
           node --experimental-strip-types --test tests/staging-preflight.test.ts
+      - name: Build (generates the TanStack route tree)
+        run: bun run build
       - name: Run type check
         run: bunx tsc --noEmit
-      - name: Build
-        run: bun run build
