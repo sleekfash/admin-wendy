@@ -32,6 +32,9 @@ export type CartItem = {
     design_reference_slug?: string;
     colour_specification?: string;
     decoration_character?: string;
+    occasion_theme?: string;
+    design_description?: string;
+    reference_image_path?: string;
   };
 };
 
