@@ -472,7 +472,7 @@ export const adminCreateBalanceStripeLink = createServerFn({ method: "POST" })
     try {
       session = await stripe.checkout.sessions.create({
         mode: "payment",
-        customer_email: order.email ?? undefined,
+        ...(order.email ? { customer_email: order.email } : {}),
         line_items: [{
           quantity: 1,
           price_data: {
