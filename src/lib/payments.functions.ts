@@ -45,6 +45,7 @@ export const startCardPayment = createServerFn({ method: "POST" })
       const session = await stripe.checkout.sessions.create(
         {
           mode: "payment",
+          payment_method_types: ["card"],
           client_reference_id: reference,
           metadata: { order_id: id, reference, payment_stage: "initial" },
           payment_intent_data: { metadata: { order_id: id, reference, payment_stage: "initial" } },
