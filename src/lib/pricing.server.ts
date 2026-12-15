@@ -30,9 +30,9 @@ export type SelectedChoice = {
 
 export type DesignSpecification = {
   mode: "build" | "recreate";
-  design_reference_slug?: string;
-  colour_specification?: string;
-  decoration_character?: string;
+  design_reference_slug?: string | undefined;
+  colour_specification?: string | undefined;
+  decoration_character?: string | undefined;
 };
 
 export type LineRequest = {
