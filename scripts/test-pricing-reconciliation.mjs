@@ -199,12 +199,12 @@ try {
   );
   passed++;
   console.log("PASS duplicate tier sizes are rejected");
-  check("direct-order size skips the below-minimum size", () =>
-    assert.deepEqual(directCakeSizes(cake, groups)[0], {
-      key: "6-inch-2-layers",
-      price_cents: line.unit_total_cents,
-    }),
-  );
+  check("direct-order size list excludes the retired option and retains the lowest available size", () => {
+    const sizes = directCakeSizes(cake, groups);
+    assert.equal(sizes.some((size) => size.key === "6-inch-1-layer"), false);
+    assert.deepEqual(sizes[0], { key: "8-inch-1-layer", price_cents: 3000 });
+    assert.equal(startingPrice(cake, groups), 13000);
+  });
   const topper = { group_key: "cake-add-ons", choice_key: "simple-edible-topper" };
   const [topperLine] = await priceLines([{ ...req, choices: [...req.choices, topper] }]);
   check("topper-only customization quotes without a stacking fee", () => {
