@@ -429,9 +429,7 @@ export function AddToBasket({
           <p className="text-muted-foreground">
             Order total {formatMoney(line.line_total_cents)}
             {isDeposit &&
-              (customCake
-                ? `; CAD $70 minimum deposit ${formatMoney(line.line_due_now_cents)} due now and ${formatMoney(quote?.balance_cents)} balance due before pickup or delivery`
-                : `; ${formatMoney(line.line_due_now_cents)} due now and ${formatMoney(quote?.balance_cents)} due before pickup or delivery`)}
+              `; 70% merchandise deposit ${formatMoney(line.line_due_now_cents)} due now; any delivery fee is payable in full at checkout; remaining merchandise balance ${formatMoney(quote?.balance_cents)} due before pickup or delivery`}
             .
           </p>
         )}
