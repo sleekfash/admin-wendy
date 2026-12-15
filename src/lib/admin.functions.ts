@@ -208,7 +208,7 @@ export const adminDashboard = createServerFn({ method: "GET" })
 /** Short-lived signed URL for a private customer cake inspiration image. */
 export const adminCakeReferenceUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ path: z.string().uuid().or(z.string().regex(/^[a-f0-9-]{36}\.(?:jpg|png|webp|heic)$/i)) }).parse(data))
+  .inputValidator((data: unknown) => z.object({ path: z.string().regex(/^[a-f0-9-]{36}\.(?:jpg|png|webp|heic)$/i) }).parse(data))
   .handler(async ({ data, context }) => {
     await assertStaff(context);
     const db = await admin();
