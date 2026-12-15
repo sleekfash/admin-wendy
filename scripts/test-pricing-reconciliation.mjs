@@ -207,7 +207,6 @@ try {
   });
   const topper = { group_key: "cake-add-ons", choice_key: "simple-edible-topper" };
   const largerBaseChoices = [{ group_key: "size-layers", choice_key: "6-inch-3-layers" }];
-  const [largerBaseLine] = await priceLines([{ ...req, choices: largerBaseChoices }]);
   const [topperLine] = await priceLines([{ ...req, choices: [...largerBaseChoices, topper] }]);
   check("topper price contributes above the canonical minimum without a stacking fee", () => {
     const baseChoice = data.product_option_choices.find((choice) => choice.key === "6-inch-3-layers");
