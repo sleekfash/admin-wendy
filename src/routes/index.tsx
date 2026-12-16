@@ -83,7 +83,7 @@ function Index() {
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,transparent_20%,rgba(32,22,25,0.4)_42%,#201619_75%)] md:bg-[linear-gradient(90deg,#201619_19%,#201619_31%,rgba(32,22,25,0.86)_43%,transparent_69%)]"
         />
-        <div className="mx-auto flex min-h-[720px] max-w-[1200px] items-end px-5 pb-12 pt-[22rem] md:min-h-[680px] md:items-center md:py-20 xl:min-h-[760px]">
+        <div className="mx-auto flex min-h-[720px] max-w-[1200px] items-end px-5 pb-12 pt-24 md:min-h-[680px] md:items-center md:py-20 xl:min-h-[760px]">
           <div className="w-full md:max-w-[49%] md:pr-8">
             <p className="eyebrow text-[#ffc4d5]">Now booking {BUSINESS.bookingMonth}</p>
             <h1 className="mt-4 text-3xl font-bold leading-[1.12] text-white md:text-[2.625rem]">

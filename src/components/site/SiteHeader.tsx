@@ -112,9 +112,9 @@ export function SiteHeader() {
           }}
         >
           <div className="flex items-center justify-between">
-            <div onClick={() => setOpen(false)}>
+            <Link to="/" onClick={() => setOpen(false)}>
               <Lockup withDescriptor={false} />
-            </div>
+            </Link>
             <button
               ref={closeRef}
               type="button"
