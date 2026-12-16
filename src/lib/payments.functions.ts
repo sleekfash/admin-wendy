@@ -47,8 +47,8 @@ export const startCardPayment = createServerFn({ method: "POST" })
           mode: "payment",
           payment_method_types: ["card"],
           client_reference_id: reference,
-          metadata: { order_id: id, reference },
-          payment_intent_data: { metadata: { order_id: id, reference } },
+          metadata: { order_id: id, reference, payment_stage: "initial" },
+          payment_intent_data: { metadata: { order_id: id, reference, payment_stage: "initial" } },
           ...(data.email ? { customer_email: data.email } : {}),
           line_items: [
             {

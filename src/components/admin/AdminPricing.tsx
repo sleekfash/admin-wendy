@@ -162,22 +162,9 @@ export function AdminPricing({ productId }: { productId?: string | undefined } =
           )}
           {review && <h3 className="font-display text-xl">Review pricing changes</h3>}
           {!isCustomCakeProduct(id) && field("base", "Base price (CAD)", product.price_cents ?? 0)}
-          <label className="block">
-            Payment rule
-            <select
-              aria-label="Payment rule"
-              className="block rounded border p-2"
-              value={rule}
-              disabled={review || isCustomCakeProduct(id)}
-              onChange={(e) => setRule(e.target.value as "full" | "deposit")}
-            >
-              <option value="full">Pay in full</option>
-              <option value="deposit">Percentage deposit</option>
-            </select>
-          </label>
-          {rule === "deposit" && (isCustomCakeProduct(id)
-            ? <p className="text-sm font-medium">CAD $70 minimum deposit; full payment is also available at checkout.</p>
-            : field("deposit", "Deposit (%)", `${product.deposit_percent ?? 70}%`))}
+          <p className="rounded border border-border p-4 text-sm text-muted-foreground">
+            Global checkout policy: 70% of all merchandise is due at checkout, with no minimum. Customers may pay in full. Delivery is collected in full. The remaining merchandise balance is due before pickup or delivery. Legacy per-product payment fields are retained but do not change this policy.
+          </p>
           {isCustomCakeProduct(id) && (
             <p className="rounded border border-border p-4 text-sm text-muted-foreground">
               Cake prices come directly from each available size and layer combination below.

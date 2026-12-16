@@ -112,7 +112,7 @@ function PricingPage() {
                           {p.payment_rule === "deposit" && (
                             <span className="block text-sm text-muted-foreground">
                               {isCustomCakeProduct(p.id)
-                                ? "CAD $70 minimum deposit, or pay in full at checkout"
+                                ? "70% deposit, or pay in full at checkout"
                                 : p.deposit_percent != null
                                   ? `${p.deposit_percent}% deposit holds your date`
                                   : `${formatMoney(p.deposit_cents)} deposit holds your date`}
@@ -191,16 +191,11 @@ function PricingPage() {
               <h2 className="font-display text-2xl">How the money works</h2>
               <ul className="mt-5 space-y-4 text-sm text-muted-foreground">
                 <li>
-                  <strong className="text-foreground">Pay in full at checkout</strong> for cupcakes.
+                  <strong className="text-foreground">All products require a 70% deposit</strong>{" "}
+                  with no minimum. Delivery is collected in full. The remaining 30% of merchandise costs is due before pickup or delivery.
                 </li>
                 <li>
-                  <strong className="text-foreground">Custom cakes require a CAD $70 minimum deposit</strong>{" "}
-                  after your options are priced. You may instead pay in full; any remaining balance is due before pickup or delivery.
-                </li>
-                <li>
-                  <strong className="text-foreground">Pickup is free</strong> in Etobicoke. Delivery
-                  is $30 in Etobicoke or $35 across the configured GTA postal zones, shown at
-                  checkout before you pay.
+                  <strong className="text-foreground">Pickup is free</strong> in Etobicoke. Delivery is calculated from the published delivery price list and collected in full at checkout.
                 </li>
                 <li>
                   <strong className="text-foreground">Custom cake prices</strong> depend on your selected size, layers and optional finishes.
@@ -211,11 +206,10 @@ function PricingPage() {
                 </li>
               </ul>
               <Link
-                to="/menu"
-                search={{}}
+                to="/build-your-cake"
                 className="mt-7 inline-block rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
               >
-                Start your order
+                Build your cake
               </Link>
             </div>
           </aside>

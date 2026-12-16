@@ -71,7 +71,7 @@ function OrderPaymentPage() {
     : 0;
   const isExpired = Boolean(
     payment &&
-    (payment.expired || (payment.paymentStatus === "not_paid" && secondsRemaining <= 0)),
+    (payment.expired || (["not_paid", "partially_paid"].includes(payment.paymentStatus) && secondsRemaining <= 0)),
   );
   const countdown = [
     Math.floor(secondsRemaining / 3600),
@@ -157,12 +157,12 @@ function OrderPaymentPage() {
                 <p>Amount due now: <strong>{formatMoney(payment.dueNowCents)}</strong></p>
                 {payment.balanceCents > 0 && <p>Balance due later: {formatMoney(payment.balanceCents)}</p>}
                 <p className="capitalize">Payment status: {payment.paymentStatus.replaceAll("_", " ")}</p>
-                {payment.paymentStatus === "not_paid" && !isExpired && (
+                {["not_paid", "partially_paid"].includes(payment.paymentStatus) && !isExpired && (
                   <p className="text-sm font-semibold text-destructive">
                     Payment link expires in {countdown} · {new Date(payment.expiresAt).toLocaleString()}
                   </p>
                 )}
-                {payment.paymentStatus === "not_paid" && isExpired && (
+                {["not_paid", "partially_paid"].includes(payment.paymentStatus) && isExpired && (
                   <p role="alert" className="text-sm font-semibold text-destructive">
                     This payment link expired at {new Date(payment.expiresAt).toLocaleString()}.
                   </p>
@@ -175,7 +175,7 @@ function OrderPaymentPage() {
                   navigator.clipboard.writeText(window.location.href).then(() => toast.success("Private payment link copied")).catch(() => toast.error("Unable to copy the link"));
                 }}>Copy private payment link</button>
               </div>
-              {!payment.cancelled && payment.paymentStatus === "not_paid" && !isExpired && bank && (
+              {!payment.cancelled && ["not_paid", "partially_paid"].includes(payment.paymentStatus) && !isExpired && bank && (
                 <>
                   <div className="rounded-[1.5rem] border border-border bg-secondary p-6 space-y-2">
                     <h2 className="font-display text-xl">Transfer to this account</h2>
@@ -214,7 +214,7 @@ function OrderPaymentPage() {
                   </form>
                 </>
               )}
-              {payment.paymentStatus === "not_paid" && isExpired && !payment.cancelled && (
+              {["not_paid", "partially_paid"].includes(payment.paymentStatus) && isExpired && !payment.cancelled && (
                 <div role="alert" className="rounded-[1.5rem] border border-border p-6 space-y-3">
                   <h2 className="font-display text-xl">Payment link expired</h2>
                   <p className="text-sm text-muted-foreground">

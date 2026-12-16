@@ -33,7 +33,7 @@ function CartPage() {
       <PageHeader
         eyebrow="Basket"
         title="Everything you've picked so far."
-        lead="Everyday bakes are paid in full. Custom cakes take a percentage deposit to hold the date, with the balance due before pickup or delivery."
+        lead="All products require a 70% deposit at checkout. Delivery is collected in full, with the remaining 30% of product costs due before pickup or delivery."
       />
 
       <Section>
@@ -73,6 +73,14 @@ function CartPage() {
                     )}
                     <div className="flex-1">
                       <h2 className="font-display text-lg">{item.name}</h2>
+                      {item.design_specification && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {item.design_specification.mode === "recreate" ? "Recreate" : "Build your cake"}
+                          {item.design_specification.design_reference_slug ? " · " + item.design_specification.design_reference_slug : ""}
+                          {item.design_specification.colour_specification ? " · Colours: " + item.design_specification.colour_specification : ""}
+                          {item.design_specification.decoration_character ? " · Character: " + item.design_specification.decoration_character : ""}
+                        </p>
+                      )}
                       {Object.entries(item.options).length > 0 && (
                         <p className="mt-1 text-sm text-muted-foreground">
                           {Object.entries(item.options)
@@ -119,13 +127,9 @@ function CartPage() {
                       <p className="font-display text-lg text-gold">
                         {formatMoney(line?.line_total_cents)}
                       </p>
-                      {line?.payment_rule === "deposit" && (
+                      {line && (
                         <p className="mt-1 text-xs text-muted-foreground">
-                          {line.deposit_percent != null
-                            ? `${line.deposit_percent}% deposit: `
-                            : line.deposit_cents === 7000
-                              ? "CAD $70 minimum deposit: "
-                              : "Deposit: "}
+                          "70% deposit: "
                           {formatMoney(line.line_due_now_cents)} due now
                         </p>
                       )}

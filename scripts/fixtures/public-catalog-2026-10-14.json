@@ -123,7 +123,7 @@
       "short": "Base cakes from $70; custom buttercream orders start at $130.",
       "description": "Choose one of nine size-and-layer combinations, then add only the design details you want. Tiered cakes combine full three-layer cakes in different sizes. Fondant sculpted figures and models are not offered.",
       "pricing_mode": "deposit",
-      "price_cents": 7000,
+      "price_cents": 0,
       "deposit_cents": null,
       "price_note": null,
       "price_band": null,

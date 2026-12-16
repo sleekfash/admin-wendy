@@ -29,7 +29,27 @@ try {
           }));
         },
       },
+      {
+        name: "public-pricing-fixture",
+        setup(b) {
+          b.onResolve({ filter: /^@supabase\/supabase-js$/ }, () => ({
+            path: "supabase-js-fixture",
+            namespace: "pricing-fixture",
+          }));
+          b.onLoad({ filter: /.*/, namespace: "pricing-fixture" }, () => ({
+            contents: "export const createClient = () => globalThis.__PRICING_TEST_DB;",
+            loader: "js",
+          }));
+        },
+      },
     ],
+  });
+  await build({
+    entryPoints: ["src/lib/payment-selection.ts"],
+    outfile: join(temp, "payment.mjs"),
+    bundle: true,
+    platform: "node",
+    format: "esm",
   });
   const fixture = JSON.parse(
     await readFile("scripts/fixtures/public-catalog-2026-10-14.json", "utf8"),
@@ -37,7 +57,7 @@ try {
   const data = structuredClone(fixture);
   globalThis.__PRICING_TEST_DB = {
     from(table) {
-      let rows = data[table] ?? [];
+      let rows = [...(data[table] ?? [])];
       const q = {
         select() {
           return q;
@@ -50,8 +70,19 @@ try {
           rows = rows.filter((r) => r[k] === v);
           return q;
         },
-        then(resolve) {
-          return Promise.resolve({ data: rows, error: null }).then(resolve);
+        order(k) {
+          rows = [...rows].sort((a, b) => String(a[k] ?? "").localeCompare(String(b[k] ?? "")));
+          return q;
+        },
+        limit(count) {
+          rows = rows.slice(0, count);
+          return q;
+        },
+        maybeSingle() {
+          return Promise.resolve({ data: rows[0] ?? null, error: null });
+        },
+        then(resolve, reject) {
+          return Promise.resolve({ data: rows, error: null }).then(resolve, reject);
         },
       };
       return q;
@@ -61,6 +92,7 @@ try {
     pathToFileURL(join(temp, "public.mjs")).href
   );
   const { priceLines } = await import(pathToFileURL(join(temp, "server.mjs")).href);
+  const { applyCheckoutPaymentChoice } = await import(pathToFileURL(join(temp, "payment.mjs")).href);
   const cake = data.products.find((p) => p.slug === "tiered-celebration-cake");
   assert.ok(cake, "Cake must be present in the verified catalogue fixture");
   const groups = data.product_option_groups
@@ -137,18 +169,17 @@ try {
   check("actual checkout engine agrees with listing", () =>
     assert.equal(line.unit_total_cents, startingPrice(cake, groups)),
   );
-  check("deposit uses the authoritative price", () =>
-    assert.equal(
-      line.line_due_now_cents,
-      Math.round((line.line_total_cents * cake.deposit_percent) / 100),
-    ),
-  );
+  check("universal 70 percent deposit uses the authoritative price", () => {
+    const [depositLine] = applyCheckoutPaymentChoice([line], "deposit");
+    assert.equal(depositLine.line_due_now_cents, Math.round((line.line_total_cents * 70) / 100));
+    assert.equal(depositLine.deposit_percent, 70);
+  });
   await assert.rejects(
     () =>
       priceLines([
         { ...req, choices: [{ group_key: "size-layers", choice_key: "6-inch-1-layer" }] },
       ]),
-    /minimum/,
+    /no longer available/,
   );
   passed++;
   console.log("PASS under-minimum configuration is rejected");
@@ -168,16 +199,26 @@ try {
   );
   passed++;
   console.log("PASS duplicate tier sizes are rejected");
-  check("direct-order size skips the below-minimum size", () =>
-    assert.deepEqual(directCakeSizes(cake, groups)[0], {
-      key: "6-inch-2-layers",
-      price_cents: line.unit_total_cents,
-    }),
-  );
+  check("direct-order size list excludes the retired option and retains the lowest available size", () => {
+    const sizes = directCakeSizes(cake, groups);
+    assert.equal(sizes.some((size) => size.key === "6-inch-1-layer"), false);
+    assert.deepEqual(sizes[0], { key: "8-inch-1-layer", price_cents: 3000 });
+    assert.equal(startingPrice(cake, groups), 13000);
+  });
   const topper = { group_key: "cake-add-ons", choice_key: "simple-edible-topper" };
-  const [topperLine] = await priceLines([{ ...req, choices: [...req.choices, topper] }]);
-  check("topper-only customization quotes without a stacking fee", () => {
-    assert.equal(topperLine.unit_total_cents, line.unit_total_cents + 2500);
+  const largerBaseChoices = [{ group_key: "size-layers", choice_key: "6-inch-3-layers" }];
+  const [topperLine] = await priceLines([{ ...req, choices: [...largerBaseChoices, topper] }]);
+  check("topper price contributes above the canonical minimum without a stacking fee", () => {
+    const baseChoice = data.product_option_choices.find((choice) => choice.key === "6-inch-3-layers");
+    const topperChoice = data.product_option_choices.find((choice) => choice.key === topper.choice_key);
+    assert.equal(
+      topperLine.unit_total_cents,
+      Math.max(13_000, baseChoice.price_delta_cents + topperChoice.price_delta_cents),
+    );
+    assert.equal(
+      topperLine.options_snapshot.some((o) => o.group_key === "cake-add-ons" && o.choice_key === topper.choice_key),
+      true,
+    );
     assert.equal(
       topperLine.options_snapshot.some((o) => o.group_key === "tiering-fee"),
       false,
@@ -233,16 +274,17 @@ try {
   console.log("PASS conflicting and unavailable stacking fees fail closed");
   const oldMinimum = cake.buttercream_minimum_cents;
   cake.buttercream_minimum_cents = 13500;
-  await assert.rejects(() => priceLines([req]), /minimum/);
-  check("dynamic database minimum excludes old configuration", () =>
+  const [canonicalMinimumLine] = await priceLines([req]);
+  check("legacy product minimum fields do not override the canonical server minimum", () => {
+    assert.equal(canonicalMinimumLine.unit_total_cents, 13000);
     assert.equal(
       startingPrice(
         cake,
         groups.filter((g) => g.key !== "cake-add-ons"),
       ),
-      15000,
-    ),
-  );
+      13000,
+    );
+  });
   cake.buttercream_minimum_cents = oldMinimum;
   const category = data.categories.find((c) => c.id === cake.category_id);
   category.visible = false;

@@ -346,11 +346,7 @@ export function AdminProducts() {
                 {isCakeDesignProduct(p.id, p.category_id)
                   ? "Uses Custom celebration cake pricing"
                   : formatMoney(p.price_cents ?? 0)}
-                {p.payment_rule === "deposit"
-                  ? p.deposit_percent != null
-                    ? ` · ${p.deposit_percent}% deposit`
-                    : ` · ${formatMoney(p.deposit_cents ?? 0)} legacy deposit`
-                  : ""}
+                · Universal 70% checkout deposit
                 {p.pack_size ? ` · ${p.pack_size} ${p.pack_unit ?? "pieces"} per pack` : ""}
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -461,41 +457,14 @@ export function AdminProducts() {
                 {isCakeDesignProduct(draft.id ?? "", draft.category_id) && (
                   <p className="text-sm">
                     This design uses the shared Custom celebration cake configurator. Edit its name,
-                    description and photograph here. Use Edit pricing below for the shared prices,
-                    minimums, deposit and paid extras.
+                    description and photograph here. Use Edit pricing below for shared cake sizes, minimums and priced extras. Checkout deposits are controlled by the global 70% policy.
                   </p>
                 )}
                 {!isCakeDesignProduct(draft.id ?? "", draft.category_id) && (
                   <>
-                    <Field label="Payment">
-                      <Select
-                        value={draft.payment_rule}
-                        disabled={!!draft.id}
-                        onValueChange={(v) =>
-                          setDraft({ ...draft, payment_rule: v as PaymentRule })
-                        }
-                      >
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="full">Pay in full at checkout</SelectItem>
-                          <SelectItem value="deposit">Deposit now, balance later</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </Field>
-                    {isCustomCakeProduct(draft.id ?? "") && (
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        Customers may pay in full or choose a CAD $70 minimum deposit after
-                        all cake options are priced. Any remaining balance is due before fulfilment.
-                      </p>
-                    )}
-                    {draft.id && (
-                      <p className="text-sm">
-                        Edit prices, minimums and deposits in the pricing section below. Product
-                        details and pricing are saved separately.
-                      </p>
-                    )}
+                    <p className="rounded-md bg-secondary p-3 text-sm text-muted-foreground">
+                      Checkout payment policy is global: customers pay 70% of all merchandise at checkout, or choose full payment. Delivery is always collected in full. Product-level deposit fields are retained for historical compatibility and do not override this policy.
+                    </p>
                     <div className="grid grid-cols-2 gap-4">
                       <Field label="Price (CAD)">
                         <Input
@@ -506,17 +475,7 @@ export function AdminProducts() {
                           onChange={(e) => setDraft({ ...draft, price: e.target.value })}
                         />
                       </Field>
-                      <Field label={isCustomCakeProduct(draft.id ?? "") ? "CAD $70 minimum deposit" : "Deposit (%)"}>
-                        <Input
-                          type="number"
-                          min={1}
-                          max={100}
-                          required={draft.payment_rule === "deposit"}
-                          disabled={!!draft.id || draft.payment_rule !== "deposit"}
-                          value={draft.deposit_percent}
-                          onChange={(e) => setDraft({ ...draft, deposit_percent: e.target.value })}
-                        />
-                      </Field>
+
                     </div>
                   </>
                 )}

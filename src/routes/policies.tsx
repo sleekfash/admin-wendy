@@ -70,11 +70,8 @@ function PoliciesPage() {
                     <li>
                       Custom cakes require at least two weeks&rsquo; notice.
                     </li>
-                    <li>Everyday bakes are paid in full when the order is placed.</li>
                     <li>
-                      Custom cakes require at least a CAD $70 deposit after the size, layers,
-                      fondant and selected extras are priced. Customers may instead pay in
-                      full at checkout. Any remaining balance is due before pickup or delivery.
+                      Customers pay exactly 70% of the full merchandise subtotal at checkout, with no minimum, or may choose to pay in full. Delivery is collected in full at checkout. The remaining 30% of merchandise costs is due before pickup or delivery.
                     </li>
                     <li>
                       A date is held only after the required payment is confirmed. Submitting an
@@ -126,13 +123,10 @@ function PoliciesPage() {
                       shared after the order is confirmed.
                     </li>
                     <li>
-                      Delivery starts at $30 within the configured Etobicoke postal zones and $35
-                      across the configured Greater Toronto Area postal zones; the exact fee is
-                      confirmed at checkout from the destination postal code.
+                      Delivery is priced by one-way driving distance from Etobicoke; each fee covers the full round trip: up to 15 km $25, 16–20 km $30, 21–25 km $35, 26–30 km $40, 31–35 km $45, 36–40 km $55, 41–45 km $60, and 46–50 km $65. Please contact Wendy for destinations over 50 km.
                     </li>
                     <li>
-                      Enter the destination postal code at checkout. If the address is outside the
-                      available zones, choose pickup instead.
+                      Enter the destination postal code at checkout to calculate the one-way distance. Addresses beyond 50 km require a manual delivery quote.
                     </li>
                   </ul>
                 </div>

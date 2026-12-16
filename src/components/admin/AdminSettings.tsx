@@ -142,6 +142,7 @@ export function AdminSettings() {
         </div>
 
         <h3 className="pt-4 font-display text-xl">Delivery</h3>
+        <p className="text-sm text-muted-foreground">The published fee bands are measured one way from the bakery in Etobicoke; each fee covers the full round trip. Addresses beyond 50 km require a manual quote and cannot be checked out online until the fee is confirmed.</p>
         <div className="space-y-2">
           <Label>How delivery is priced</Label>
           <Select
@@ -162,11 +163,11 @@ export function AdminSettings() {
         {form.delivery_mode === "distance" && (
           <>
             <div className="space-y-2">
-              <Label>Postal code you deliver from</Label>
+              <Label>Bakery origin postal code (required for distance pricing)</Label>
               <Input
                 value={form.delivery_origin_postal_code}
                 onChange={(e) => setForm({ ...form, delivery_origin_postal_code: e.target.value })}
-                placeholder="M9C"
+                placeholder="Enter the bakery's actual postal code"
               />
             </div>
             <div className="space-y-2">

@@ -161,3 +161,65 @@ This section supersedes the earlier WB-A04 and 11 December payment notes where t
 - No Production or staging database rows, schema, credentials, orders, or payments were changed in this milestone. No browser checkout, test order, payment, or fulfilment action was performed.
 - Remaining gate: restore access to the staging organization/project and resolve the Free-plan quota without affecting Production; verify the project status and credentials; rehearse migration 15 with backup, targeted rollback and reapplication; then complete the deposit/full-payment checkout matrix and desktop/mobile browser checks. Only after that may migration 15 be considered for a separately approved Production execution. Migration 14 remains excluded.
 
+
+
+## 2026-12-14 — Universal deposit and cake-builder release
+- Implement universal 70% merchandise deposit, no minimum; delivery charged in full.
+- Record all confirmed instalments in `order_payments`; distinguish `partially_paid` from `paid`.
+- Build Your Cake uses the canonical custom-cake product.
+- Recreate permits only size/layers, colour specification and decoration character.
+- 6-inch single-layer choice is retired without deletion; stale cart requests rejected.
+- Staging migrations 16, 17 and 18 are required for universal deposits, payment ledger, partial-payment transitions and RPC fixes.
+- Migration 14 remains excluded.
+- Delivery distance bands are preloaded but distance mode must not be activated until the bakery origin postal code is verified.
+
+
+## Preview catalogue loading investigation — 15 December 2026
+
+- Owner reported the catalogue fallback message on the feature Preview, not Production. Production menu endpoint previously returned the catalogue data; this does not prove Preview hydration or browser-side query success.
+- Source inspection confirms `/menu` calls `catalogQueryOptions`, whose `getCatalog` server function reads `categories`, `products`, `product_option_groups`, and `product_option_choices` using the public Supabase URL and publishable key. The route loader intentionally catches errors, while React Query retries once; therefore an HTTP 200 page response with skeleton markup is not proof of a successful catalogue request.
+- The 13 December WB-A06 evidence records global Vercel Preview URL/project identity as the isolated staging project `zwvyzfsfvfffvcfrumfa`. Current tool access cannot independently read Vercel environment values or Supabase diagnostics. Do not change environment variables or database policies based on inference.
+- Commit `d01a564d094877cd03ab02b2dcb80f3c7dd35d3a` adds safe server-side diagnostics for missing/invalid public Supabase configuration and table-specific Supabase query errors (message/code/details/hint only; no credentials or request headers). This is diagnostic hardening, not a confirmed root-cause fix.
+- Next: allow CI and Vercel Preview to build the diagnostic commit; reproduce the Preview catalogue request; inspect the new server log entry to distinguish missing configuration, network/timeout, RLS/table access, and query/schema errors. Then make only the evidence-supported correction and verify categories/products/options on desktop and mobile. No Production, database, payment, order or migration changes were made. Migration 14 remains excluded.
+
+- Diagnostic Preview build `dpl_8Jo3gpwHCMcEgNr3jpTcMozHvWZB` reached READY for commit `d01a564d094877cd03ab02b2dcb80f3c7dd35d3a`; its `/menu` route returned HTTP 200. A server-side runtime-log query immediately after the request returned no error/warning records. Because this fetch does not execute browser JavaScript, it did not reproduce the hydrated React Query request and does not clear the catalogue failure.
+
+
+## Confirmed Preview catalogue failure and corrective migration — 15 December 2026
+
+- Owner screenshot confirmed the diagnostic Preview still showed the catalogue fallback and zero items.
+- Vercel runtime logs for deployment `dpl_8Jo3gpwHCMcEgNr3jpTcMozHvWZB` captured repeated `GET /_serverFn/2a45d9b79d4ba9547992f1eac18039c2bae0ddf7df7670a8638b3bf5e0a6962f` failures: `[catalog:query] categories: permission denied for function is_admin; code=42501`.
+- Root cause: migration 19 revokes EXECUTE on `public.is_admin()` from `anon`, but the older combined public SELECT policies on `categories` and `products` still call `public.is_admin()`. Anonymous catalogue reads therefore fail before product rendering.
+- Added `deploy/supabase/20-public-catalogue-role-policy-fix.sql` in commit `b798762bc13af57a10271520cddf834cda6dbdbc`. It separates anonymous SELECT policies (visible categories / available products only) from authenticated SELECT policies (same public rows plus admin access via `private.is_admin()`). It grants SELECT only on the two public catalogue tables. No data changes or order/customer/payment access changes.
+- Migration 14 remains explicitly excluded and is not required for this correction. Migration 20 is a new, narrowly scoped migration; it must be applied only after confirming migration 19 is present on the target Preview Supabase project.
+- Deployment of application code alone cannot resolve the database policy mismatch. Before claiming the Preview is fixed, apply migration 20 to the isolated Preview Supabase project, verify anonymous reads of visible categories and available products plus authenticated admin visibility, then reload the Preview and confirm all expected catalogue cards and option data render.
+- Do not apply migration 20 to Production without separate owner approval. Do not change production environment variables, live records, Stripe settings, or payment/order data.
+
+
+## Preview database correction applied and SSR verified — 15 December 2026
+
+- Reconnected Supabase access through the Sleek-vercel connection and confirmed the isolated staging project `zwvyzfsfvfffvcfrumfa` is ACTIVE_HEALTHY (`wendys-bakehouse-staging`, eu-west-2).
+- Confirmed migration 19 is already applied. Inspected the live policies and verified the old combined policies on `categories` and `products` call the public `is_admin()` wrapper while anon EXECUTE is revoked.
+- Applied migration 20, `20_public_catalogue_role_policy_fix`, to the isolated staging project only. Supabase recorded version `20261215180808`. Migration 14 was not applied.
+- Post-migration policy inspection confirms anon policies are limited to `visible = true` categories and `available = true` products, with no role-helper invocation. Authenticated policies use `private.is_admin()` for admin visibility. Existing admin-manage and staff-read policies remain present.
+- Re-fetched the latest Preview deployment's `/menu` route after the migration. HTTP 200 response now contains server-rendered catalogue data: 2 categories, 12 products and their option data. The previous 0-item catalogue fallback is absent from the returned HTML.
+- Queried Vercel runtime logs for the same deployment after the migration; no error, fatal, or warning records were returned in the checked 10-minute window.
+- Remaining acceptance: owner should hard-refresh the mobile/browser Preview page and confirm the hydrated page displays the same catalogue, category filters and images. The server-side response now proves the catalogue request is succeeding; client-side interaction and visual rendering still require browser confirmation.
+- Scope: no Production database or deployment changes, no customer/order/payment records changed, no Stripe changes, no merge. Migration 14 remains excluded.
+
+
+## Catalogue image independence and cake design brief — 15 December 2026
+
+- Verified the ten original JPG cake photographs are committed under `public/product-photos/` in this feature branch. Direct Vercel Preview GETs for representative bundled images (Racing Adventure, Wild One Safari, Black & Gold Graduation) returned HTTP 200 with JPEG payloads. These requests are served by Vercel static assets and do not use Supabase Storage.
+- Confirmed staging Supabase `product-images` bucket is private and contains no product image objects. The canonical custom-cake image reference `storage:custom-cakes/cake-example-04.jpg` therefore pointed to a missing object and its Storage image endpoint returned HTTP 500. This is a missing-object reference, not evidence that the Supabase connection is broken; the ten bundled photos are independently reachable.
+- Updated `src/lib/product-photo.ts`: ten seeded design references resolve to bundled `/product-photos/<slug>.jpg` paths; the missing canonical hero object now falls back to the bundled Racing Adventure photo. Product catalogue photographs no longer require the product-images bucket for these seeded designs.
+- Added private `customer-design-references` Storage bucket (5 MB limit; JPEG/PNG/WebP/HEIC only; public=false) to isolated staging using migration version `20261215191214`; migration file is `deploy/supabase/21-private-customer-design-references.sql`. This bucket is distinct from public catalogue assets and is not publicly readable.
+- Added signed-upload preparation for exactly one UUID-named customer inspiration image per cake item, with a 5 MB client and bucket limit. Added file-type checks, private object existence/size/magic-byte validation before order creation, and staff-only short-lived signed URL access in Admin Orders.
+- Extended cake design specification metadata with optional occasion/theme, free-text design description (500 chars), and private inspiration object path. These values flow through cart storage, server-side order validation, order-item design_specification JSON, WhatsApp order summary, and Admin Orders.
+- Cake builder colour specification and decoration-character fields now appear for both Build and Recreate custom-cake modes; size/layers remain step 1. Existing 6-inch/1-layer exclusion and server-side pricing rules remain unchanged.
+- Latest feature branch head at checklist update: `c0b91ad86ab92d9df9335e847421b672ebedef3d`. Preview deployment for that commit is building; GitHub deployment validation is in progress. Earlier checkout-security checks failed because Checkout's local SubmittedOrder type had not yet been extended; the type was corrected in commit `c0b91ad`, and must be revalidated before acceptance.
+- Scope: isolated staging only; no Production DB, Production deployment, orders, customer records, Stripe configuration or migration 14 changed.
+
+- Follow-up verification completed on Preview `admin-wendy-qpdogzmt5-sleekgith-vercel.vercel.app` (deployment `dpl_Dk2HNkkVi4VHYtK1gA4KxarXLfwC`, READY, branch head `d7f7941e249de2518c9ea27531b1bf518d098c13`). All ten `/product-photos/<slug>.jpg` requests returned HTTP 200 with `image/jpeg` content type. The `/build-your-cake` server-rendered page contains the bundled hero image, one-image upload control, design description and occasion/theme fields.
+- Checkout security workflow for code commit `c0b91ad86ab92d9df9335e847421b672ebedef3d` passed: focused tests, production build, type check and semantic lint. Deployment validation for the same code commit passed focused tests, build and type check. Latest branch head `d7f7941` only adds the evidence record/checklist.
+- Browser-level upload test (select a real customer image, upload, add to basket, place a non-production test order, and open it from Admin Orders) remains a manual Preview acceptance step. No test order or customer data was created by this investigation.

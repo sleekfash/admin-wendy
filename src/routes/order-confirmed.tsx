@@ -39,6 +39,7 @@ function OrderConfirmedPage() {
   });
 
   const paid = data?.found && data.payment_status === "paid";
+  const partiallyPaid = data?.found && data.payment_status === "partially_paid";
   const failed = data?.found && data.payment_status === "failed";
   const refunded = data?.found && data.payment_status === "refunded";
   const waiting = !data || (data.found && data.payment_status === "pending");
@@ -50,6 +51,8 @@ function OrderConfirmedPage() {
         title={
           paid
             ? "Payment received. Thank you."
+            : partiallyPaid
+              ? "Deposit received. Thank you."
             : failed
               ? "Payment unsuccessful."
               : refunded
@@ -59,6 +62,8 @@ function OrderConfirmedPage() {
         lead={
           paid
             ? "Your order is in the book and Wendy has been notified."
+            : partiallyPaid
+              ? "Your deposit is confirmed. The remaining balance is due before pickup or delivery."
             : failed
               ? "Stripe could not complete the charge and nothing was taken. You can try again at checkout."
               : refunded
@@ -68,12 +73,12 @@ function OrderConfirmedPage() {
       />
       <Section>
         <div className="max-w-[70ch] space-y-6">
-          {paid && data.found && (
+          {(paid || partiallyPaid) && data.found && (
             <div className="border-t border-border pt-5">
-              <h2 className="font-display text-xl">Paid {formatMoney(data.due_now_cents)}</h2>
+              <h2 className="font-display text-xl">Paid to date {formatMoney(data.amount_paid_cents)}</h2>
               {data.balance_cents > 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">
-                  That covers the amount due now. The remaining {formatMoney(data.balance_cents)} is
+                  The remaining {formatMoney(data.balance_cents)} is
                   due before pickup or delivery.
                 </p>
               ) : (

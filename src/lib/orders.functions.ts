@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AppDatabase } from "@/lib/database.types";
 import {
   itemSchema,
   orderSchema,
@@ -10,6 +12,13 @@ import {
 } from "@/lib/order-schemas";
 
 export type { PlaceOrderInput };
+
+async function adminDb(): Promise<SupabaseClient<AppDatabase>> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  return supabaseAdmin as unknown as SupabaseClient<AppDatabase>;
+}
+
+
 
 export const placeOrder = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => orderSchema.parse(data))
@@ -58,6 +67,7 @@ export const placeOrder = createServerFn({ method: "POST" })
         deposit_cents: l.deposit_cents,
         deposit_percent: l.deposit_percent,
         options: l.options,
+        design_specification: l.design_specification,
       })),
     };
   });
@@ -86,6 +96,7 @@ export const previewCart = createServerFn({ method: "POST" })
           quantity: i.quantity,
           choices: i.choices,
           notes: i.notes ?? null,
+          ...(i.design_specification ? { design_specification: i.design_specification } : {}),
         })),
         data.fulfilment,
         data.delivery_postal_code ?? null,
@@ -109,10 +120,10 @@ export const getOrderPaymentState = createServerFn({ method: "POST" })
     z.object({ reference: z.string().trim().min(4).max(40) }).parse(data),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const supabaseAdmin = await adminDb();
     const { data: order } = await supabaseAdmin
       .from("orders")
-      .select("reference, payment_status, due_now_cents, balance_cents, total_cents")
+      .select("reference, payment_status, due_now_cents, balance_cents, total_cents, amount_paid_cents")
       .eq("reference", data.reference)
       .maybeSingle();
     if (!order) return { found: false as const };
@@ -123,6 +134,7 @@ export const getOrderPaymentState = createServerFn({ method: "POST" })
       due_now_cents: order.due_now_cents,
       balance_cents: order.balance_cents,
       total_cents: order.total_cents,
+      amount_paid_cents: order.amount_paid_cents,
     };
   });
 
@@ -135,11 +147,11 @@ export const getTransferPayment = createServerFn({ method: "POST" })
     }).parse(input),
   )
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const supabaseAdmin = await adminDb();
     const { verifyOrderPaymentAccess } = await import("@/lib/order-access.server");
     const { data: order } = await supabaseAdmin
       .from("orders")
-      .select("id, reference, checkout_method, payment_status, status, total_cents, due_now_cents, balance_cents, slip_path, payment_link_expires_at")
+      .select("id, reference, checkout_method, payment_status, status, total_cents, due_now_cents, balance_cents, amount_paid_cents, slip_path, payment_link_expires_at")
       .eq("reference", data.reference)
       .maybeSingle();
     if (!order || order.checkout_method !== "bank_transfer" ||
@@ -147,16 +159,15 @@ export const getTransferPayment = createServerFn({ method: "POST" })
         !verifyOrderPaymentAccess(order.id, order.reference, data.access, order.payment_link_expires_at)) {
       throw new Error("This payment link is invalid. Please use the link from your order confirmation.");
     }
-    const expired =
-      order.payment_status === "not_paid" &&
-      Date.parse(order.payment_link_expires_at) <= Date.now();
+    const canPay = ["not_paid", "partially_paid"].includes(order.payment_status);
+    const expired = canPay && Date.parse(order.payment_link_expires_at) <= Date.now();
     let bank: {
       bank_account_name: string;
       bank_account_number: string;
       bank_name: string;
       bank_note: string | null;
     } | null = null;
-    if (order.payment_status === "not_paid" && !expired) {
+    if (canPay && !expired) {
       const { data: settings, error } = await supabaseAdmin
         .from("settings")
         .select("bank_account_name, bank_account_number, bank_name, bank_note")
@@ -175,10 +186,35 @@ export const getTransferPayment = createServerFn({ method: "POST" })
       expired,
       bank,
       totalCents: order.total_cents,
-      dueNowCents: order.due_now_cents,
+      dueNowCents: order.amount_paid_cents > 0 ? order.balance_cents : order.due_now_cents,
       balanceCents: order.balance_cents,
       slipUploaded: Boolean(order.slip_path),
     };
+  });
+
+const cakeReferenceUploadSchema = z.object({
+  uploadId: z.string().uuid(),
+  contentType: z.enum(["image/jpeg", "image/png", "image/webp", "image/heic"]),
+  size: z.number().int().positive().max(5 * 1024 * 1024),
+});
+
+/** Issue a one-file, short-lived upload capability for a private cake reference. */
+export const prepareCakeReferenceUpload = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => cakeReferenceUploadSchema.parse(input))
+  .handler(async ({ data }) => {
+    const supabaseAdmin = await adminDb();
+    const extension = ({
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp",
+      "image/heic": "heic",
+    } as const)[data.contentType];
+    const path = `${data.uploadId}.${extension}`;
+    const { data: upload, error } = await supabaseAdmin.storage
+      .from("customer-design-references")
+      .createSignedUploadUrl(path, { upsert: false });
+    if (error || !upload) throw new Error("Could not prepare your inspiration image. Please try again.");
+    return { path, token: upload.token };
   });
 
 const receiptUploadSchema = z.object({
@@ -194,7 +230,7 @@ export const prepareTransferReceipt = createServerFn({ method: "POST" })
   }).parse(input))
   .handler(async ({ data }) => {
     const { receiptTarget } = await import("@/lib/transfer-receipt.server");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const supabaseAdmin = await adminDb();
     const { path, alreadySubmitted } = await receiptTarget(data);
     if (alreadySubmitted) return { state: "confirmed" as const };
 
@@ -215,7 +251,7 @@ export const submitTransferReceipt = createServerFn({ method: "POST" })
   }).parse(input))
   .handler(async ({ data }) => {
     const { receiptTarget, matchesReceiptImage } = await import("@/lib/transfer-receipt.server");
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const supabaseAdmin = await adminDb();
     const { order, path, alreadySubmitted } = await receiptTarget(data);
     if (alreadySubmitted) return { ok: true as const, reference: order.reference };
 
@@ -243,7 +279,7 @@ export const submitTransferReceipt = createServerFn({ method: "POST" })
         payment_status: "pending_verification",
       })
       .eq("id", order.id)
-      .eq("payment_status", "not_paid")
+      .in("payment_status", ["not_paid", "partially_paid"])
       .neq("status", "cancelled")
       .is("slip_path", null)
       .select("id")

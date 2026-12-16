@@ -2,33 +2,78 @@ import { useId, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { ShoppingBag } from "lucide-react";
+import { ImagePlus, ShoppingBag, X } from "lucide-react";
 import { toast } from "sonner";
 import { formatMoney, packLabel, type ShopProduct } from "@/lib/shop";
 import { useCart } from "@/lib/cart";
-import { previewCart } from "@/lib/orders.functions";
+import { previewCart, prepareCakeReferenceUpload } from "@/lib/orders.functions";
+import { supabase } from "@/integrations/supabase/client";
 import { CUSTOM_CAKE_RULE_GROUPS, isCustomCakeProduct } from "@/lib/custom-cake-contract";
 
 const { sizeLayers, extraTiers, tieringFee, fondantCovering } = CUSTOM_CAKE_RULE_GROUPS;
 
+const RECREATE_COLOURS = [
+  { name: "White", hex: "#FFFFFF" },
+  { name: "Ivory", hex: "#F5F0E6" },
+  { name: "Black", hex: "#222222" },
+  { name: "Red", hex: "#C83D4D" },
+  { name: "Pink", hex: "#E8A5BB" },
+  { name: "Dusty rose", hex: "#B97887" },
+  { name: "Blue", hex: "#5E86C4" },
+  { name: "Navy", hex: "#263B63" },
+  { name: "Lavender", hex: "#B9A5D5" },
+  { name: "Purple", hex: "#76559C" },
+  { name: "Sage", hex: "#9AAE91" },
+  { name: "Green", hex: "#43846B" },
+  { name: "Yellow", hex: "#F1D56A" },
+  { name: "Gold", hex: "#C6A04A" },
+  { name: "Silver", hex: "#B9BEC6" },
+];
+
 export function AddToBasket({
   product,
   design,
+  mode = "build",
 }: {
   product: ShopProduct;
   design?: ShopProduct | undefined;
+  mode?: "build" | "recreate";
 }) {
   const preview = useServerFn(previewCart);
+  const prepareReferenceUpload = useServerFn(prepareCakeReferenceUpload);
   const { add } = useCart();
   const [selections, setSelected] = useState<Record<string, string[]>>({});
   const [quantity, setQuantity] = useState(1);
+  const [colourSpecification, setColourSpecification] = useState("");
+  const [selectedColours, setSelectedColours] = useState<string[]>([]);
+  const effectiveColourSpecification = [selectedColours.join(", "), colourSpecification.trim()]
+    .filter(Boolean)
+    .join("; ");
+  const [decorationCharacter, setDecorationCharacter] = useState("");
+  const [occasionTheme, setOccasionTheme] = useState("");
+  const [designDescription, setDesignDescription] = useState("");
+  const [referenceImagePath, setReferenceImagePath] = useState("");
+  const [referencePreview, setReferencePreview] = useState("");
+  const [uploadingReference, setUploadingReference] = useState(false);
+  const recreate = mode === "recreate";
+  const designSpecification = {
+    mode: recreate ? ("recreate" as const) : ("build" as const),
+    ...(design?.slug ? { design_reference_slug: design.slug } : {}),
+    ...(effectiveColourSpecification ? { colour_specification: effectiveColourSpecification } : {}),
+    ...(decorationCharacter.trim() ? { decoration_character: decorationCharacter.trim() } : {}),
+    ...(occasionTheme.trim() ? { occasion_theme: occasionTheme.trim() } : {}),
+    ...(designDescription.trim() ? { design_description: designDescription.trim() } : {}),
+    ...(referenceImagePath ? { reference_image_path: referenceImagePath } : {}),
+  };
 
   const [customizing, setCustomizing] = useState(false);
   const customizationId = useId();
   const customCake = isCustomCakeProduct(product.id);
   const directSizes = product.direct_cake_sizes ?? [];
   const selected = selections;
-  const groups = product.options.filter((group) => !customCake || group.key !== tieringFee.key);
+  const groups = product.options.filter((group) =>
+    (!customCake || group.key !== tieringFee.key) && (!recreate || group.key === sizeLayers.key),
+  );
   const choices = groups.flatMap((group) =>
     (selected[group.key] ?? []).map((choiceKey) => ({
       group_key: group.key,
@@ -40,8 +85,8 @@ export function AddToBasket({
   );
 
   const pricing = useQuery({
-    queryKey: ["product-price", product.slug, quantity, choices],
-    enabled: hasRequiredChoices && (!customCake || !!selected[sizeLayers.key]?.[0]),
+    queryKey: ["product-price", product.slug, quantity, choices, mode, design?.slug, effectiveColourSpecification, decorationCharacter],
+    enabled: hasRequiredChoices && (!customCake || !!selected[sizeLayers.key]?.[0]) && (!recreate || (!!effectiveColourSpecification && !!decorationCharacter.trim() && !!design?.slug)), 
     queryFn: () =>
       preview({
         data: {
@@ -51,6 +96,7 @@ export function AddToBasket({
               slug: product.slug,
               quantity,
               choices,
+              design_specification: designSpecification,
             },
           ],
         },
@@ -60,7 +106,7 @@ export function AddToBasket({
   const quote = pricing.data?.ok ? pricing.data.cart : null;
   const line = quote?.lines[0];
   const pack = packLabel(product);
-  const isDeposit = product.payment_rule === "deposit";
+  const isDeposit = true;
   const pricingError = pricing.isError
     ? "We could not confirm the price. Please try again."
     : pricing.data && !pricing.data.ok
@@ -130,11 +176,7 @@ export function AddToBasket({
         {pack && <p className="text-sm text-muted-foreground">{pack}</p>}
         {isDeposit && (
           <p className="text-sm text-muted-foreground">
-            {customCake
-              ? "CAD $70 minimum deposit, or pay in full at checkout"
-              : product.deposit_percent != null
-                ? `${product.deposit_percent}% deposit holds your date`
-                : `${formatMoney(product.deposit_cents)} deposit holds your date`}
+            70% deposit available at checkout; pay in full is also available
           </p>
         )}
       </div>
@@ -142,7 +184,7 @@ export function AddToBasket({
       {customCake && sizeGroup && (
         <div className="mt-5 space-y-3">
           <label className="block text-sm font-semibold">
-            Choose size and layers
+            Step 1 — Choose size and layers
             <select
               className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm font-normal"
               value={size}
@@ -159,7 +201,7 @@ export function AddToBasket({
               }}
             >
               <option value="">Choose a size</option>
-              {sizeGroup.choices.map((choice) => {
+              {sizeGroup.choices.filter((choice) => choice.key !== "6-inch-1-layer").map((choice) => {
                 const direct = directSizes.find((option) => option.key === choice.key);
                 return (
                   <option key={choice.key} value={choice.key}>
@@ -173,6 +215,7 @@ export function AddToBasket({
           <button
             type="button"
             className="rounded-sm border border-input px-4 py-2 text-sm font-semibold"
+            hidden={recreate}
             aria-expanded={customizing}
             aria-controls={
               visibleGroups.length
@@ -183,7 +226,7 @@ export function AddToBasket({
           >
             Customize this cake
           </button>
-          <div id={customizationId} hidden={!customizing} className="space-y-3">
+          <div id={customizationId} hidden={!customizing || recreate} className="space-y-3">
             {tierChoices.length > 0 && (
               <details className="rounded-md border border-input bg-background p-3 text-sm">
                 <summary className="cursor-pointer font-semibold">Extra tiers</summary>
@@ -245,6 +288,127 @@ export function AddToBasket({
             )}
           </div>
         </div>
+      )}
+
+      {customCake && (
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <fieldset className="sm:col-span-2">
+            <legend className="text-sm font-semibold">Step 2 — Colour specification</legend>
+            <p className="mt-1 text-xs text-muted-foreground">Choose one or more colours, then add exact shades or a colour combination if needed.</p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {RECREATE_COLOURS.map((colour) => {
+                const active = selectedColours.includes(colour.name);
+                return (
+                  <button
+                    key={colour.name}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setSelectedColours((current) =>
+                      active ? current.filter((item) => item !== colour.name) : [...current, colour.name]
+                    )}
+                    className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition-colors ${active ? "border-primary bg-primary/10" : "border-input bg-background"}`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="h-4 w-4 rounded-full border border-black/15"
+                      style={{ backgroundColor: colour.hex }}
+                    />
+                    {colour.name}
+                  </button>
+                );
+              })}
+            </div>
+            <label className="mt-3 block text-sm font-medium">
+              Exact shade or additional colour notes (optional)
+              <input
+                maxLength={160}
+                value={colourSpecification}
+                onChange={(event) => setColourSpecification(event.target.value)}
+                placeholder="e.g. warm ivory, muted dusty pink, champagne gold"
+                className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm font-normal"
+              />
+            </label>
+          </fieldset>
+          <label className="block text-sm font-semibold">
+            Decoration character (optional)
+            <input
+              required
+              maxLength={120}
+              value={decorationCharacter}
+              onChange={(event) => setDecorationCharacter(event.target.value)}
+              placeholder="Enter a character or type None"
+              className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm font-normal"
+            />
+          </label>
+        </div>
+      )}
+
+      {customCake && (
+        <section className="mt-6 space-y-4 rounded-xl border border-border bg-background p-4" aria-labelledby="cake-design-brief">
+          <div>
+            <h3 id="cake-design-brief" className="font-display text-xl">Tell us about your design</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Share your idea and one inspiration photo. Wendy will use these details when preparing your cake.</p>
+          </div>
+          <label className="block text-sm font-semibold">
+            Occasion or theme (optional)
+            <input maxLength={120} value={occasionTheme} onChange={(event) => setOccasionTheme(event.target.value)}
+              placeholder="e.g. 5th birthday, wedding, graduation, safari"
+              className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm font-normal" />
+          </label>
+          <label className="block text-sm font-semibold">
+            Describe the cake you have in mind (optional)
+            <textarea maxLength={500} rows={4} value={designDescription}
+              onChange={(event) => setDesignDescription(event.target.value)}
+              placeholder="Describe the design, wording, decorations, layout or anything Wendy should know."
+              className="mt-2 w-full rounded-md border border-input bg-background p-3 text-sm font-normal" />
+            <span className="mt-1 block text-right text-xs font-normal text-muted-foreground">{designDescription.length}/500</span>
+          </label>
+          <div>
+            <label className="block text-sm font-semibold" htmlFor={`${customizationId}-reference`}>One inspiration image (optional)</label>
+            <p className="mt-1 text-xs text-muted-foreground">JPEG, PNG, WebP or HEIC. Maximum 5 MB. Your image is private and only shared with the bakery for this order.</p>
+            {referencePreview ? (
+              <div className="mt-3 flex items-start gap-3">
+                <img src={referencePreview} alt="Cake inspiration preview" className="h-28 w-28 rounded-lg border object-cover" />
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground">{uploadingReference ? "Uploading securely…" : "Image ready to attach"}</p>
+                  <button type="button" disabled={uploadingReference} onClick={() => { setReferencePreview(""); setReferenceImagePath(""); }}
+                    className="inline-flex items-center gap-1 text-sm font-semibold text-destructive"><X className="h-4 w-4"/>Remove image</button>
+                </div>
+              </div>
+            ) : (
+              <label htmlFor={`${customizationId}-reference`} className="mt-3 flex cursor-pointer items-center justify-center gap-3 rounded-lg border border-dashed border-input p-5 text-sm font-semibold hover:bg-secondary">
+                <ImagePlus className="h-5 w-5" /> Choose inspiration image
+              </label>
+            )}
+            <input id={`${customizationId}-reference`} type="file" accept="image/jpeg,image/png,image/webp,image/heic"
+              className="sr-only" disabled={uploadingReference}
+              onChange={async (event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (!file) return;
+                const allowed = ["image/jpeg", "image/png", "image/webp", "image/heic"];
+                if (!allowed.includes(file.type) || file.size > 5 * 1024 * 1024) {
+                  toast.error("Choose a JPG, PNG, WebP or HEIC image up to 5 MB.");
+                  return;
+                }
+                setUploadingReference(true);
+                const previewUrl = URL.createObjectURL(file);
+                try {
+                  const uploadId = crypto.randomUUID();
+                  const target = await prepareReferenceUpload({ data: { uploadId, contentType: file.type as "image/jpeg" | "image/png" | "image/webp" | "image/heic", size: file.size } });
+                  const { error } = await supabase.storage.from("customer-design-references").uploadToSignedUrl(target.path, target.token, file, { contentType: file.type, upsert: false });
+                  if (error) throw error;
+                  setReferenceImagePath(target.path);
+                  setReferencePreview(previewUrl);
+                } catch {
+                  URL.revokeObjectURL(previewUrl);
+                  toast.error("The inspiration image could not be uploaded. Please try again.");
+                } finally {
+                  setUploadingReference(false);
+                }
+              }} />
+          </div>
+        </section>
       )}
 
       {visibleGroups.length > 0 && (
@@ -346,9 +510,7 @@ export function AddToBasket({
           <p className="text-muted-foreground">
             Order total {formatMoney(line.line_total_cents)}
             {isDeposit &&
-              (customCake
-                ? `; CAD $70 minimum deposit ${formatMoney(line.line_due_now_cents)} due now and ${formatMoney(quote?.balance_cents)} balance due before pickup or delivery`
-                : `; ${formatMoney(line.line_due_now_cents)} due now and ${formatMoney(quote?.balance_cents)} due before pickup or delivery`)}
+              `; 70% merchandise deposit ${formatMoney(line.line_due_now_cents)} due now; any delivery fee is payable in full at checkout; remaining merchandise balance ${formatMoney(quote?.balance_cents)} due before pickup or delivery`}
             .
           </p>
         )}
@@ -381,7 +543,7 @@ export function AddToBasket({
         </label>
         <button
           type="button"
-          disabled={pricing.isFetching || (customCake && (!line || Boolean(pricingError)))}
+          disabled={pricing.isFetching || uploadingReference || (customCake && (!line || Boolean(pricingError))) || (recreate && (!effectiveColourSpecification || !decorationCharacter.trim()))}
           onClick={() => {
             const missing = groups.find(
               (group) => group.required && (selected[group.key]?.length ?? 0) === 0,
@@ -403,8 +565,9 @@ export function AddToBasket({
               pricing_mode: isDeposit ? "deposit" : "fixed",
               price_cents: line.unit_total_cents,
               deposit_cents: product.deposit_cents,
-              deposit_percent: product.deposit_percent,
+              deposit_percent: 70,
               choices,
+              design_specification: designSpecification,
               options: line.options,
               image_key: product.image_key,
               image_url: product.image_url,

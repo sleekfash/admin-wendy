@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { FileText, Loader2, Search } from "lucide-react";
-import { adminListOrders, adminSlipUrl, adminUpdateOrder, adminRenewTransferPaymentLink } from "@/lib/admin.functions";
+import { adminListOrders, adminSlipUrl, adminCakeReferenceUrl, adminUpdateOrder, adminRenewTransferPaymentLink, adminRecordOrderPayment, adminCreateBalanceStripeLink } from "@/lib/admin.functions";
 import {
   ORDER_STATUSES,
   PAYMENT_STATUSES,
@@ -47,15 +47,41 @@ type OrderRow = Awaited<ReturnType<typeof adminListOrders>>[number];
 function paymentTone(status: string) {
   if (status === "paid") return "default" as const;
   if (status === "refunded") return "outline" as const;
+  if (status === "partially_paid") return "secondary" as const;
   if (status === "pending_verification") return "secondary" as const;
   return "destructive" as const;
+}
+
+function designSpecificationSummary(value: unknown): string | null {
+  if (!value || typeof value !== "object") return null;
+  const spec = value as {
+    mode?: string;
+    design_reference_slug?: string;
+    colour_specification?: string;
+    decoration_character?: string;
+    occasion_theme?: string;
+    design_description?: string;
+    reference_image_path?: string;
+  };
+  const parts = [
+    spec.mode === "recreate" ? "Recreate" : spec.mode === "build" ? "Build" : "",
+    spec.design_reference_slug ? "Reference: " + spec.design_reference_slug : "",
+    spec.colour_specification ? "Colours: " + spec.colour_specification : "",
+    spec.decoration_character ? "Character: " + spec.decoration_character : "",
+    spec.occasion_theme ? "Theme: " + spec.occasion_theme : "",
+    spec.design_description ? "Design: " + spec.design_description : "",
+  ].filter(Boolean);
+  return parts.length ? parts.join(" · ") : null;
 }
 
 export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }) {
   const listOrders = useServerFn(adminListOrders);
   const updateOrder = useServerFn(adminUpdateOrder);
   const slipUrl = useServerFn(adminSlipUrl);
+  const cakeReferenceUrl = useServerFn(adminCakeReferenceUrl);
   const renewTransferLink = useServerFn(adminRenewTransferPaymentLink);
+  const recordOrderPayment = useServerFn(adminRecordOrderPayment);
+  const createBalanceStripeLink = useServerFn(adminCreateBalanceStripeLink);
   const queryClient = useQueryClient();
 
   const { data, isPending, isError, error, refetch } = useQuery({
@@ -69,6 +95,9 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
   const [paymentFilter, setPaymentFilter] = useState<PaymentStatus | "all">("all");
   const [pendingId, setPendingId] = useState<string | null>(null);
+  const [recordAmount, setRecordAmount] = useState("");
+  const [recordProvider, setRecordProvider] = useState<"bank_transfer" | "manual" | "cash">("bank_transfer");
+  const [recordReference, setRecordReference] = useState("");
 
   const mutate = useMutation({
     mutationFn: (input: { id: string; status?: OrderStatus; payment_status?: PaymentStatus }) => {
@@ -82,6 +111,28 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
     onError: (e: Error) => toast.error(e.message),
     onSettled: () => setPendingId(null),
   });
+
+  const recordPaymentMutation = useMutation({
+    mutationFn: (input: { id: string; amount_cents: number; provider: "bank_transfer" | "manual" | "cash"; provider_reference?: string }) =>
+      recordOrderPayment({ data: input }),
+    onSuccess: () => {
+      toast.success("Payment recorded and order balance recalculated.");
+      setRecordAmount("");
+      setRecordReference("");
+      void queryClient.invalidateQueries({ queryKey: ["admin"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  async function issueBalanceCardLink(order: OrderRow) {
+    try {
+      const result = await createBalanceStripeLink({ data: { id: order.id } });
+      await navigator.clipboard.writeText(result.url);
+      toast.success(`Balance payment link copied: ${formatMoney(result.amountCents)} outstanding.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Could not create a balance payment link.");
+    }
+  }
 
   async function openSlip(order: OrderRow) {
     if (!order.slip_path) return;
@@ -243,11 +294,11 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                   stripeManaged && o.payment_status === "pending"
                     ? []
                     : nextOrderStatuses(o.status).filter(
-                        (status) => status !== "confirmed" || o.payment_status === "paid",
+                        (status) => status !== "confirmed" || ["paid", "partially_paid"].includes(o.payment_status),
                       );
                 const paymentMoves: PaymentStatus[] = stripeManaged
                   ? []
-                  : nextPaymentStatuses(o.payment_status);
+                  : nextPaymentStatuses(o.payment_status).filter((status) => status !== "partially_paid" && status !== "paid" && status !== "refunded");
                 return (
                   <TableRow key={o.id} className={busy ? "opacity-60" : undefined}>
                     <TableCell className="font-medium">{o.reference}</TableCell>
@@ -399,6 +450,25 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                         {item.notes && (
                           <span className="block text-xs text-muted-foreground">{item.notes}</span>
                         )}
+                        {designSpecificationSummary(item.design_specification) && (
+                          <span className="block text-xs text-muted-foreground">
+                            {designSpecificationSummary(item.design_specification)}
+                          </span>
+                        )}
+                        {item.design_specification && typeof item.design_specification === "object" &&
+                          typeof (item.design_specification as { reference_image_path?: unknown }).reference_image_path === "string" && (
+                            <button type="button" className="mt-1 block text-xs font-semibold underline"
+                              onClick={async () => {
+                                try {
+                                  const result = await cakeReferenceUrl({ data: { path: (item.design_specification as { reference_image_path: string }).reference_image_path } });
+                                  window.open(result.url, "_blank", "noopener,noreferrer");
+                                } catch {
+                                  toast.error("Could not open the cake inspiration image.");
+                                }
+                              }}>
+                              View customer inspiration image
+                            </button>
+                          )}
                         {Array.isArray(item.options_snapshot) &&
                           item.options_snapshot.length > 0 && (
                             <span className="block text-xs text-muted-foreground">
@@ -444,15 +514,83 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                     <span>{formatMoney(selected.total_cents)}</span>
                   </p>
                   <p className="flex justify-between">
-                    <span>Paid now</span>
-                    <span>{formatMoney(selected.due_now_cents)}</span>
+                    <span>Paid to date</span>
+                    <span>{formatMoney(selected.amount_paid_cents)}</span>
                   </p>
-                  {selected.balance_cents > 0 && (
+                  {selected.amount_paid_cents === 0 && selected.payment_status !== "paid" && (
                     <p className="flex justify-between text-muted-foreground">
-                      <span>Balance due</span>
-                      <span>{formatMoney(selected.balance_cents)}</span>
+                      <span>Initial amount due now</span>
+                      <span>{formatMoney(selected.due_now_cents)}</span>
                     </p>
                   )}
+                  {selected.total_cents > selected.amount_paid_cents && (
+                    <p className="flex justify-between text-muted-foreground">
+                      <span>Outstanding now</span>
+                      <span>{formatMoney(selected.total_cents - selected.amount_paid_cents)}</span>
+                    </p>
+                  )}
+                  {selected.payment_status === "partially_paid" && selected.total_cents > selected.amount_paid_cents && (
+                    <Button size="sm" variant="outline" className="mt-2 w-full" onClick={() => issueBalanceCardLink(selected)}>
+                      Create Stripe balance payment link
+                    </Button>
+                  )}
+                  {selected.total_cents > selected.amount_paid_cents &&
+                    selected.status !== "cancelled" &&
+                    selected.payment_status !== "pending" && (
+                      <div className="mt-4 space-y-3 rounded-lg border border-border p-3">
+                        <h4 className="font-semibold">Record a verified payment</h4>
+                        <label className="block text-xs font-medium">
+                          Amount received (CAD)
+                          <Input
+                            className="mt-1"
+                            type="number"
+                            min="0.01"
+                            max={((selected.total_cents - selected.amount_paid_cents) / 100).toFixed(2)}
+                            step="0.01"
+                            value={recordAmount}
+                            onChange={(event) => setRecordAmount(event.target.value)}
+                            placeholder="e.g. 60.00"
+                          />
+                        </label>
+                        <label className="block text-xs font-medium">
+                          Payment method
+                          <select
+                            value={recordProvider}
+                            onChange={(event) => setRecordProvider(event.target.value as "bank_transfer" | "manual" | "cash")}
+                            className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+                          >
+                            <option value="bank_transfer">Bank transfer</option>
+                            <option value="cash">Cash</option>
+                            <option value="manual">Other verified payment</option>
+                          </select>
+                        </label>
+                        <label className="block text-xs font-medium">
+                          Payment reference / receipt ID
+                          <Input
+                            className="mt-1"
+                            required
+                            value={recordReference}
+                            maxLength={120}
+                            onChange={(event) => setRecordReference(event.target.value)}
+                            placeholder="Bank transfer reference or staff receipt ID"
+                          />
+                        </label>
+                        <Button
+                          size="sm"
+                          disabled={recordPaymentMutation.isPending || !recordReference.trim() || !Number.isFinite(Number(recordAmount)) || Number(recordAmount) <= 0 || Math.round(Number(recordAmount) * 100) > (selected.total_cents - selected.amount_paid_cents)}
+                          onClick={() => recordPaymentMutation.mutate({
+                            id: selected.id,
+                            amount_cents: Math.round(Number(recordAmount) * 100),
+                            provider: recordProvider,
+                            ...(recordReference.trim()
+                              ? { provider_reference: recordReference.trim() }
+                              : {}),
+                          })}
+                        >
+                          {recordPaymentMutation.isPending ? "Recording…" : "Record payment"}
+                        </Button>
+                      </div>
+                    )}
                 </div>
               </div>
 

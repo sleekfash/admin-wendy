@@ -33,6 +33,15 @@ export const itemSchema = z.object({
     .max(30)
     .default([]),
   notes: z.string().trim().max(500).optional(),
+  design_specification: z.object({
+    mode: z.enum(["build", "recreate"]),
+    design_reference_slug: z.string().regex(/^[a-z0-9-]{2,120}$/).optional(),
+    colour_specification: z.string().trim().max(160).optional(),
+    decoration_character: z.string().trim().max(120).optional(),
+    occasion_theme: z.string().trim().max(120).optional(),
+    design_description: z.string().trim().max(500).optional(),
+    reference_image_path: z.string().regex(/^[a-f0-9-]{36}\.(?:jpg|png|webp|heic)$/i).optional(),
+  }).optional(),
 });
 
 export const slipSchema = z.object({

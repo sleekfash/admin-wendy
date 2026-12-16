@@ -84,6 +84,16 @@ export function CartDrawer({ className = "" }: { className?: string }) {
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-display text-base">{item.name}</p>
+                      {item.design_specification && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {item.design_specification.mode === "recreate" ? "Recreate" : "Build your cake"}
+                          {item.design_specification.colour_specification ? " · " + item.design_specification.colour_specification : ""}
+                          {item.design_specification.decoration_character ? " · " + item.design_specification.decoration_character : ""}
+                          {item.design_specification.occasion_theme ? " · " + item.design_specification.occasion_theme : ""}
+                          {item.design_specification.design_description ? " · " + item.design_specification.design_description : ""}
+                          {item.design_specification.reference_image_path ? " · Inspiration image attached" : ""}
+                        </p>
+                      )}
                       {Object.entries(item.options).length > 0 && (
                         <p className="truncate text-xs text-muted-foreground">
                           {Object.entries(item.options)
@@ -125,9 +135,9 @@ export function CartDrawer({ className = "" }: { className?: string }) {
                           <span className="block font-display text-base text-gold">
                             {formatMoney(line?.line_total_cents)}
                           </span>
-                          {line?.payment_rule === "deposit" && (
+                          {line && (
                             <span className="block text-[11px] text-muted-foreground">
-                              {formatMoney(line.line_due_now_cents)} due now
+                              {formatMoney(line.line_due_now_cents)} due now (70%)
                             </span>
                           )}
                         </span>

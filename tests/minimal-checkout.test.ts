@@ -18,7 +18,7 @@ test("minimal checkout accepts pickup without delivery details or email", () => 
   assert.equal(orderSchema.safeParse({ ...valid, checkout_method: "bank_transfer" }).success, true);
 });
 
-test("checkout defaults to the CAD70 custom-cake deposit and accepts full payment", () => {
+test("checkout defaults to the universal 70 percent deposit and accepts full payment", () => {
   assert.equal(cardOrderSchema.parse(valid).payment_choice, "deposit");
   assert.equal(cardOrderSchema.parse({ ...valid, payment_choice: "full" }).payment_choice, "full");
   assert.equal(

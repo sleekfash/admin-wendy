@@ -1,4 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AppDatabase } from "@/lib/database.types";
 import { nextOrderStatuses, nextPaymentStatuses } from "@/lib/order-status";
 
 type StripeOrder = {
@@ -20,55 +22,14 @@ type StripeOrderPatch = {
 function planCheckoutUpdate(
   order: StripeOrder,
   eventType: "checkout.session.completed" | "checkout.session.expired",
-  session: import("stripe").Stripe.Checkout.Session,
-  paidAt: string,
+  _session: import("stripe").Stripe.Checkout.Session,
+  _paidAt: string,
 ): StripeOrderPatch | null {
-  if (eventType === "checkout.session.expired") {
-    if (order.payment_status !== "pending") return null;
-    if (!nextPaymentStatuses(order.payment_status).includes("expired")) {
-      throw new Error(`Invalid payment transition from ${order.payment_status} to expired.`);
-    }
-    return { payment_status: "expired" };
+  if (eventType !== "checkout.session.expired" || order.payment_status !== "pending") return null;
+  if (!nextPaymentStatuses(order.payment_status).includes("expired")) {
+    throw new Error(`Invalid payment transition from ${order.payment_status} to expired.`);
   }
-
-  if (session.payment_status !== "paid") return null;
-  if (order.payment_status === "paid" || order.payment_status === "refunded") return null;
-  if (!nextPaymentStatuses(order.payment_status).includes("paid")) {
-    throw new Error(`Invalid payment transition from ${order.payment_status} to paid.`);
-  }
-
-  const intent =
-    typeof session.payment_intent === "string"
-      ? session.payment_intent
-      : (session.payment_intent?.id ?? null);
-  const patch: StripeOrderPatch = {
-    payment_status: "paid",
-    payment_reference: intent,
-    stripe_payment_intent_id: intent,
-    paid_at: paidAt,
-  };
-
-  if (order.status === "new") {
-    if (!nextOrderStatuses(order.status).includes("confirmed")) {
-      throw new Error(`Invalid order transition from ${order.status} to confirmed.`);
-    }
-    patch.status = "confirmed";
-  }
-
-  return patch;
-}
-
-function planRefundUpdate(order: StripeOrder): StripeOrderPatch | null {
-  if (order.payment_status === "refunded") return null;
-  if (order.payment_status !== "paid") {
-    // Stripe can deliver related event types out of order. A 500 makes it retry
-    // after checkout.session.completed has persisted the paid transition.
-    throw new Error(`Refund arrived while payment was ${order.payment_status}.`);
-  }
-  if (!nextPaymentStatuses(order.payment_status).includes("refunded")) {
-    throw new Error(`Invalid payment transition from ${order.payment_status} to refunded.`);
-  }
-  return { payment_status: "refunded" };
+  return { payment_status: "expired" };
 }
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -114,7 +75,8 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
           return new Response("ignored", { status: 200 });
         }
 
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: rawSupabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const supabaseAdmin = rawSupabaseAdmin as unknown as SupabaseClient<AppDatabase>;
         const paidAt = new Date(event.created * 1000).toISOString();
         const session =
           event.type === "charge.refunded"
@@ -133,7 +95,7 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
             ? charge.payment_intent
             : (charge.payment_intent?.id ?? null)
           : null;
-        const metadataOrderId = charge?.metadata?.["order_id"] ?? null;
+        const metadataOrderId = charge?.metadata?.["order_id"] ?? session?.metadata?.["order_id"] ?? null;
         const objectId = session?.id ?? charge?.id ?? "unknown";
 
         try {
@@ -150,6 +112,15 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
                 .maybeSingle();
               if (result.error) throw result.error;
               order = result.data;
+              if (!order && metadataOrderId && UUID_PATTERN.test(metadataOrderId)) {
+                const byMetadata = await supabaseAdmin
+                  .from("orders")
+                  .select("id, status, payment_status, payment_provider, stripe_session_id")
+                  .eq("id", metadataOrderId)
+                  .maybeSingle();
+                if (byMetadata.error) throw byMetadata.error;
+                order = byMetadata.data;
+              }
             } else {
               if (intent) {
                 const result = await supabaseAdmin
@@ -182,26 +153,99 @@ export const Route = createFileRoute("/api/public/stripe-webhook")({
               });
               return new Response("unknown session", { status: 200 });
             }
-            if (charge && order.payment_provider !== "stripe" && !order.stripe_session_id) {
-              console.warn("stripe refund did not match a card order", {
-                eventId: event.id,
-                objectId,
-                orderId: order.id,
-              });
-              return new Response("unknown payment", { status: 200 });
+            if (charge) {
+              if (!intent) return new Response("unknown payment", { status: 200 });
+              const { data: ledgerPayment, error: ledgerLookupError } = await supabaseAdmin
+                .from("order_payments")
+                .select("id")
+                .eq("order_id", order.id)
+                .eq("provider", "stripe")
+                .eq("provider_reference", intent)
+                .eq("payment_status", "succeeded")
+                .maybeSingle();
+              if (ledgerLookupError) throw ledgerLookupError;
+              if (!ledgerPayment) {
+                if (["pending", "not_paid", "pending_verification"].includes(order.payment_status)) {
+                  throw new Error("Stripe refund arrived before the matching payment ledger entry; retry required.");
+                }
+                return new Response("unknown payment", { status: 200 });
+              }
             }
 
-            let patch: StripeOrderPatch | null;
-            if (event.type === "charge.refunded") {
-              patch = planRefundUpdate(order);
-            } else {
-              patch = planCheckoutUpdate(
-                order,
-                event.type,
-                event.data.object as import("stripe").Stripe.Checkout.Session,
-                paidAt,
-              );
+            if (event.type === "checkout.session.completed" && session) {
+              if (session.payment_status !== "paid") return new Response("payment incomplete", { status: 200 });
+              if (session.amount_total == null || session.amount_total <= 0) {
+                throw new Error("Stripe returned an invalid checkout amount.");
+              }
+              const paymentIntent =
+                typeof session.payment_intent === "string"
+                  ? session.payment_intent
+                  : (session.payment_intent?.id ?? null);
+              const { error: paymentError } = await supabaseAdmin.rpc("record_order_payment", {
+                _order_id: order.id,
+                _amount_cents: session.amount_total,
+                _provider: "stripe",
+                _idempotency_key: event.id,
+                _provider_reference: paymentIntent,
+                _metadata: { stripe_event_id: event.id, stripe_session_id: session.id },
+              });
+              if (paymentError) throw paymentError;
+              const { error: refError } = await supabaseAdmin
+                .from("orders")
+                .update({
+                  payment_reference: paymentIntent,
+                  stripe_payment_intent_id: paymentIntent,
+                  paid_at: paidAt,
+                })
+                .eq("id", order.id);
+              if (refError) throw refError;
+              return new Response("ok", { status: 200 });
             }
+
+            if (event.type === "checkout.session.expired" && session) {
+              const { error: pendingError } = await supabaseAdmin
+                .from("order_payments")
+                .update({ payment_status: "failed" })
+                .eq("stripe_session_id", session.id)
+                .eq("payment_status", "pending");
+              if (pendingError) throw pendingError;
+            }
+
+            if (event.type === "charge.refunded") {
+              if (!intent) return new Response("unknown payment", { status: 200 });
+              const { data: paymentEntry, error: paymentLookupError } = await supabaseAdmin
+                .from("order_payments")
+                .select("id, payment_status")
+                .eq("order_id", order.id)
+                .eq("provider", "stripe")
+                .eq("provider_reference", intent)
+                .maybeSingle();
+              if (paymentLookupError) throw paymentLookupError;
+              if (!paymentEntry) {
+                if (["pending", "not_paid", "pending_verification"].includes(order.payment_status)) {
+                  throw new Error("Stripe refund arrived before its payment ledger entry; retry required.");
+                }
+                return new Response("unknown payment", { status: 200 });
+              }
+              if (paymentEntry.payment_status === "refunded") return new Response("ok", { status: 200 });
+              if (paymentEntry.payment_status !== "succeeded") {
+                throw new Error("Stripe refund cannot be reconciled until the payment is confirmed.");
+              }
+              const { error: refundError } = await supabaseAdmin.rpc("refund_order_payment", {
+                _order_id: order.id,
+                _provider_reference: intent,
+                _idempotency_key: event.id,
+              });
+              if (refundError) throw refundError;
+              return new Response("ok", { status: 200 });
+            }
+
+            const patch = planCheckoutUpdate(
+              order,
+              event.type,
+              event.data.object as import("stripe").Stripe.Checkout.Session,
+              paidAt,
+            );
             if (!patch) return new Response("ok", { status: 200 });
 
             const { data: updated, error: updateError } = await supabaseAdmin

@@ -20,12 +20,12 @@ export async function receiptTarget(data: {
       !verifyOrderPaymentAccess(order.id, order.reference, data.access, order.payment_link_expires_at)) {
     throw new Error("Invalid payment link.");
   }
-  if (order.payment_status === "not_paid" && Date.parse(order.payment_link_expires_at) <= Date.now()) {
+  if (["not_paid", "partially_paid"].includes(order.payment_status) && Date.parse(order.payment_link_expires_at) <= Date.now()) {
     throw new Error("This payment link has expired. Contact Wendy with your order reference to request a new payment link.");
   }
   const path = `${order.id}/transfer-${data.uploadId}.${SLIP_EXTENSIONS[data.contentType]}`;
   const alreadySubmitted = order.slip_path === path;
-  if (!alreadySubmitted && (order.slip_path || order.status === "cancelled" || order.payment_status !== "not_paid")) {
+  if (!alreadySubmitted && (order.slip_path || order.status === "cancelled" || !["not_paid", "partially_paid"].includes(order.payment_status))) {
     throw new Error("This order cannot accept a new receipt. Please contact the bakery.");
   }
   return { order, path, alreadySubmitted };

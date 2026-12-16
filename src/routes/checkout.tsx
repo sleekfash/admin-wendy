@@ -70,6 +70,15 @@ type SubmittedOrder = {
     deposit_percent: number | null;
     deposit_cents: number | null;
     options: Record<string, string>;
+    design_specification?: {
+      mode: "build" | "recreate";
+      design_reference_slug?: string | undefined;
+      colour_specification?: string | undefined;
+      decoration_character?: string | undefined;
+      occasion_theme?: string | undefined;
+      design_description?: string | undefined;
+      reference_image_path?: string | undefined;
+    } | null;
   }[];
 };
 
@@ -114,6 +123,7 @@ function CheckoutPage() {
     quantity: i.quantity,
     choices: i.choices ?? [],
     notes: i.notes,
+    design_specification: i.design_specification,
   }));
   const postal = form.delivery_postal_code.trim();
   const { data: quote, isFetching: quoting } = useQuery({
@@ -138,9 +148,21 @@ function CheckoutPage() {
         .join(", ");
       const deposit =
         line.payment_rule === "deposit"
-          ? `; ${line.deposit_percent != null ? `${line.deposit_percent}% ` : line.deposit_cents === 7000 ? "CAD $70 minimum " : ""}deposit ${formatMoney(line.line_due_now_cents)} due now`
+          ? `; ${line.deposit_percent ?? 70}% deposit ${formatMoney(line.line_due_now_cents)} due now`
           : "";
-      return `• ${line.quantity} × ${line.name}${opts ? ` (${opts})` : ""} — ${formatMoney(line.line_total_cents)}${deposit}`;
+      const spec = line.design_specification;
+      const designDetails = spec
+        ? [
+            spec.mode === "recreate" ? "Recreate request" : "Build your cake",
+            spec.design_reference_slug ? `Reference: ${spec.design_reference_slug}` : "",
+            spec.colour_specification ? `Colours: ${spec.colour_specification}` : "",
+            spec.decoration_character ? `Character: ${spec.decoration_character}` : "",
+            spec.occasion_theme ? `Theme: ${spec.occasion_theme}` : "",
+            spec.design_description ? `Design description: ${spec.design_description}` : "",
+            spec.reference_image_path ? "Customer inspiration image attached (private admin access)." : "",
+          ].filter(Boolean).join("; ")
+        : "";
+      return `• ${line.quantity} × ${line.name}${opts ? ` (${opts})` : ""} — ${formatMoney(line.line_total_cents)}${deposit}${designDetails ? `\n  ${designDetails}` : ""}`;
     });
     const body = [
       `Hi Wendy, here is my order ${order.reference}.`,
@@ -153,7 +175,7 @@ function CheckoutPage() {
         ? `Balance due before pickup or delivery: ${formatMoney(order.balanceCents)}`
         : "No remaining balance after the due-now payment.",
       order.deliveryFeeCents > 0
-        ? `Delivery fee included: ${formatMoney(order.deliveryFeeCents)}`
+        ? `Delivery fee (paid in full): ${formatMoney(order.deliveryFeeCents)}`
         : "",
       `Name: ${form.customer_name}`,
       `Phone: ${form.phone}`,
@@ -208,6 +230,7 @@ function CheckoutPage() {
           quantity: i.quantity,
           choices: i.choices ?? [],
           notes: i.notes,
+          design_specification: i.design_specification,
         })),
       };
 
@@ -340,7 +363,7 @@ function CheckoutPage() {
       <PageHeader
         eyebrow="Checkout"
         title="Just a few details to finish."
-        lead="Your cake choices are already saved. Confirm your contact details and collection date, then choose how to pay."
+        lead="Your selections are saved. Confirm your details and fulfilment date, then choose your payment amount."
       />
 
       <Section>
@@ -497,7 +520,7 @@ function CheckoutPage() {
               )}
             </div>
 
-            {totals?.requires_deposit && (
+            {items.length > 0 && (
               <fieldset className="space-y-3 rounded-[1.5rem] border border-border bg-card p-5">
                 <legend className="eyebrow px-1 text-muted-foreground">How much would you like to pay now?</legend>
                 <label className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${paymentChoice === "deposit" ? "border-primary bg-secondary" : "border-border"}`}>
@@ -510,9 +533,9 @@ function CheckoutPage() {
                     className="mt-1 accent-primary"
                   />
                   <span>
-                    <span className="block font-semibold">CAD $70 minimum deposit</span>
+                    <span className="block font-semibold">Pay a 70% deposit</span>
                     <span className="block text-sm text-muted-foreground">
-                      Pay at least $70 toward your custom cake now. Any non-cake items and delivery are payable in full. The remaining cake balance is due before pickup or delivery.
+                      Pay 70% of all products now. Delivery is charged in full at checkout. The remaining 30% of product costs is due before pickup or delivery.
                     </span>
                   </span>
                 </label>
@@ -606,7 +629,7 @@ function CheckoutPage() {
               <div>
                 <Label htmlFor="policies-accepted">I accept the ordering policies.</Label>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Custom cakes require at least two weeks&rsquo; notice and a CAD $70 minimum deposit,
+                  Custom cakes require at least two weeks&rsquo; notice. All products use the 70% deposit policy, with delivery collected in full.
                   or full payment at checkout. Paid options are included in the total; any remaining balance is due before pickup or delivery. Delivery is
                   $30 in Etobicoke or $35 across the GTA zones. Changes and cancellations follow
                   the visible terms below. Payments are non-refundable once confirmed. Read the
