@@ -4,7 +4,6 @@ import { Clock, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import { BUSINESS } from "@/data/catalog";
 import { CatalogNotice } from "@/components/site/CatalogNotice";
 import {
-  CUSTOM_CAKE_PRODUCT_SLUG,
   CUSTOM_CAKE_COVER_IMAGE,
   isCustomCakeCategory,
 } from "@/lib/custom-cake-contract";
@@ -54,7 +53,7 @@ const STEPS = [
   {
     n: "03",
     t: "Pay to hold the slot",
-    d: "Everyday items are paid in full; custom cakes require the deposit shown when ordering.",
+    d: "All products require a 70% deposit with no minimum, or may be paid in full. Delivery is collected in full at checkout.",
   },
   {
     n: "04",
@@ -74,11 +73,11 @@ function Index() {
       <section className="relative isolate overflow-hidden bg-[#201619] text-white">
         <img
           src="/brand/wendys-floral-hero.webp"
-          alt="Three-tier ivory celebration cake with pink and white flowers"
-          width={828}
-          height={1100}
+          alt="Three-tier white wedding cake with pink roses and gold accents"
+          width={1600}
+          height={1200}
           fetchPriority="high"
-          className="absolute inset-0 -z-20 h-full w-full object-cover object-[48%_40%] brightness-125 md:left-auto md:w-[68%] md:object-[50%_46%]"
+          className="absolute inset-0 -z-20 h-full w-full object-cover object-center brightness-110 md:left-auto md:w-[68%] md:object-[50%_46%]"
         />
         <div
           aria-hidden="true"
@@ -99,14 +98,13 @@ function Index() {
                 to="/menu"
                 className="rounded-sm bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
               >
-                Explore cake designs
+                Browse cake designs
               </Link>
               <Link
-                to="/menu/$slug"
-                params={{ slug: CUSTOM_CAKE_PRODUCT_SLUG }}
+                to="/build-your-cake"
                 className="rounded-sm border border-white/50 bg-black/20 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/15"
               >
-                Customize your cake
+                Build your cake
               </Link>
             </div>
             <ul className="mt-10 grid gap-4 border-t border-white/25 pt-6 text-sm text-white/85 sm:grid-cols-3">
