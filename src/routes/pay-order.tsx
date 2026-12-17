@@ -1,34 +1,26 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { z } from "zod";
-import { formatMoney } from "@/lib/money";
+import { CreditCard, Copy, Check, Landmark } from "lucide-react";
+import { PageHeader, Section } from "@/components/site/Bits";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  getTransferPayment,
-  markEtransferSent,
-  prepareTransferReceipt,
-  submitTransferReceipt,
-} from "@/lib/orders.functions";
-import { CheckCircle2, Copy, Loader2, Upload, FileCheck } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { getTransferPayment, markEtransferSent, submitTransferReceipt, prepareTransferReceipt } from "@/lib/orders.functions";
+import { formatMoney } from "@/lib/shop";
 
 export const Route = createFileRoute("/pay-order")({
-  validateSearch: z.object({
-    reference: z.string().trim().min(4).max(40),
+  head: () => ({
+    meta: [{ title: "Pay for your order — Wendy's Bakehouse" }, { name: "robots", content: "noindex" }],
   }),
   component: PayOrderPage,
 });
 
 function PayOrderPage() {
   const { reference } = Route.useSearch();
-  const navigate = useNavigate();
   const getPayment = useServerFn(getTransferPayment);
   const markSent = useServerFn(markEtransferSent);
   const prepareReceipt = useServerFn(prepareTransferReceipt);
@@ -43,12 +35,15 @@ function PayOrderPage() {
     transfer_date: "",
   });
 
-  useEffect(() => {
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+
+  // Read the bearer access capability from the hash fragment (never in query).
+  if (typeof window !== "undefined" && !access) {
     const hash = window.location.hash.replace(/^#/, "");
     const params = new URLSearchParams(hash);
     const a = params.get("access");
     if (a) setAccess(a);
-  }, []);
+  }
 
   const query = useQuery({
     queryKey: ["transfer-payment", reference, access],
@@ -81,8 +76,9 @@ function PayOrderPage() {
     }
   };
 
-  const onUploadReceipt = async (file: File) => {
-    if (!access || !data) return;
+  const onUploadReceipt = async () => {
+    if (!access || !data || !receiptFile) return;
+    const file = receiptFile;
     if (file.size > 15 * 1024 * 1024) {
       toast.error("Receipt must be under 15 MB.");
       return;
@@ -120,7 +116,7 @@ function PayOrderPage() {
           access,
           uploadId,
           contentType,
-          payer_name: receiptForm.payer_name || customerName(),
+          payer_name: receiptForm.payer_name || data.reference,
           transfer_reference: receiptForm.transfer_reference || undefined,
           transfer_date: receiptForm.transfer_date || undefined,
         },
@@ -134,34 +130,31 @@ function PayOrderPage() {
     }
   };
 
-  const customerName = () => (data ? "" : "");
-
   if (!access) {
     return (
-      <div className="mx-auto max-w-lg space-y-4 p-8 text-center">
+      <Section>
         <p className="text-muted-foreground">
           Open the payment link from your order confirmation to continue.
         </p>
-      </div>
+      </Section>
     );
   }
 
   if (query.isLoading) {
     return (
-      <div className="mx-auto max-w-2xl space-y-4 p-8">
-        <Skeleton className="h-40 w-full" />
-      </div>
+      <Section>
+        <p className="text-muted-foreground">Loading payment details…</p>
+      </Section>
     );
   }
 
   if (query.isError || !data) {
     return (
-      <div className="mx-auto max-w-lg space-y-4 p-8 text-center">
+      <Section>
         <p className="text-destructive">
           {query.error instanceof Error ? query.error.message : "Could not load payment."}
         </p>
-        <Button onClick={() => navigate({ to: "/menu" })}>Back to menu</Button>
-      </div>
+      </Section>
     );
   }
 
@@ -171,49 +164,36 @@ function PayOrderPage() {
   const pendingVerification = data.paymentStatus === "pending_verification";
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6 px-4 py-10">
-      <h1 className="font-display text-3xl">
-        {isInterac ? "Pay by Interac e-Transfer" : "Pay by bank transfer"}
-      </h1>
-      <p className="text-muted-foreground">
-        Order reference: <span className="font-mono">{reference}</span>
-      </p>
+    <>
+      <PageHeader
+        eyebrow={`Order ${reference}`}
+        title={isInterac ? "Pay by Interac e-Transfer" : "Pay by bank transfer"}
+        lead="Send the payment, then confirm below so we can match it to your order."
+      />
+      <Section>
+        {cancelled && (
+          <p className="text-destructive">This order has been cancelled.</p>
+        )}
 
-      {cancelled && (
-        <Card>
-          <CardContent className="p-6 text-center text-destructive">
-            This order has been cancelled.
-          </CardContent>
-        </Card>
-      )}
+        {paid && (
+          <p className="text-emerald-700">Payment received. Thank you!</p>
+        )}
 
-      {paid && (
-        <Card>
-          <CardContent className="flex flex-col items-center gap-3 p-6 text-center">
-            <CheckCircle2 className="h-10 w-10 text-primary" />
-            <p className="font-medium">Payment received. Thank you!</p>
-          </CardContent>
-        </Card>
-      )}
+        {!cancelled && !paid && (
+          <>
+            {expired && (
+              <p className="text-destructive">
+                This payment link has expired. Contact Wendy with your order reference to request a
+                new payment link.
+              </p>
+            )}
 
-      {!cancelled && !paid && (
-        <>
-          {expired && (
-            <Card>
-              <CardContent className="p-6 text-center text-destructive">
-                This payment link has expired. Contact Wendy with your order reference to
-                request a new payment link.
-              </CardContent>
-            </Card>
-          )}
-
-          {!expired && isInterac && data.etransfer && (
-            <Card>
-              <CardContent className="space-y-4 p-6">
+            {!expired && isInterac && data.etransfer && (
+              <Card className="max-w-xl space-y-4 p-6">
                 <h2 className="font-display text-xl">Interac e-Transfer details</h2>
                 <p className="text-sm text-muted-foreground">
-                  Send an e-Transfer for the amount shown, using your order reference as
-                  the security answer / message. We’ll verify and mark it paid.
+                  Send an e-Transfer for the amount shown, using your order reference as the security
+                  answer / message. We’ll verify and mark it paid.
                 </p>
                 <div className="space-y-3">
                   <DetailRow
@@ -224,7 +204,7 @@ function PayOrderPage() {
                   />
                   <DetailRow
                     label="Recipient"
-                    value={data.etransfer.recipientName ?? "Wendy's Bakery"}
+                    value={data.etransfer.recipientName ?? "Wendy's Bakehouse"}
                   />
                   <DetailRow
                     label="Amount"
@@ -252,13 +232,11 @@ function PayOrderPage() {
                     </Button>
                   )}
                 </div>
-              </CardContent>
-            </Card>
-          )}
+              </Card>
+            )}
 
-          {!expired && !isInterac && data.bank && (
-            <Card>
-              <CardContent className="space-y-4 p-6">
+            {!expired && !isInterac && data.bank && (
+              <Card className="max-w-xl space-y-4 p-6">
                 <h2 className="font-display text-xl">Bank transfer details</h2>
                 <div className="space-y-2 text-sm">
                   <p>
@@ -272,13 +250,11 @@ function PayOrderPage() {
                   </p>
                   {data.bank.bank_note && <p className="text-muted-foreground">{data.bank.bank_note}</p>}
                 </div>
-              </CardContent>
-            </Card>
-          )}
+              </Card>
+            )}
 
-          {!expired && !isInterac && !paid && (
-            <Card>
-              <CardContent className="space-y-4 p-6">
+            {!expired && !isInterac && !paid && (
+              <Card className="mt-6 max-w-xl space-y-4 p-6">
                 <h2 className="font-display text-xl">Upload transfer receipt</h2>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div className="space-y-2">
@@ -310,31 +286,23 @@ function PayOrderPage() {
                     />
                   </div>
                 </div>
-                <label className="flex cursor-pointer items-center gap-2 rounded border border-dashed p-4 text-sm">
-                  <Upload className="h-4 w-4" />
-                  {uploading ? "Uploading…" : "Choose receipt image"}
-                  <input
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp,image/heic"
-                    className="hidden"
-                    disabled={uploading || data.slipUploaded}
-                    onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) void onUploadReceipt(f);
-                    }}
-                  />
-                </label>
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp,image/heic"
+                  onChange={(e) => setReceiptFile(e.target.files?.[0] ?? null)}
+                />
+                <Button onClick={onUploadReceipt} disabled={uploading || !receiptFile}>
+                  {uploading ? "Uploading…" : "Submit receipt"}
+                </Button>
                 {data.slipUploaded && (
-                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <FileCheck className="h-4 w-4" /> Receipt already submitted.
-                  </p>
+                  <p className="text-sm text-muted-foreground">Receipt already submitted.</p>
                 )}
-              </CardContent>
-            </Card>
-          )}
-        </>
-      )}
-    </div>
+              </Card>
+            )}
+          </>
+        )}
+      </Section>
+    </>
   );
 }
 
@@ -357,7 +325,7 @@ function DetailRow({
       </div>
       {onCopy && (
         <Button size="sm" variant="outline" onClick={onCopy}>
-          {copied ? <CheckCircle2 className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+          {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
         </Button>
       )}
     </div>
