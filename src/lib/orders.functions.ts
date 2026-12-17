@@ -18,22 +18,27 @@ async function adminDb(): Promise<SupabaseClient<AppDatabase>> {
   return supabaseAdmin as unknown as SupabaseClient<AppDatabase>;
 }
 
-
-
 export const placeOrder = createServerFn({ method: "POST" })
   .inputValidator((data: unknown) => orderSchema.parse(data))
   .handler(async ({ data }) => {
     const { createPricedOrder } = await import("@/lib/order-create.server");
 
-    const isTransfer = data.checkout_method === "bank_transfer";
+    const isTransfer =
+      data.checkout_method === "bank_transfer" || data.checkout_method === "interac_etransfer";
 
     // Every price, and the delivery fee, is recalculated server-side from
     // current rows; order + items are written in one database transaction.
-    const { id, reference, cart, lines, paymentLinkExpiresAt } = await createPricedOrder(data, {
-      checkout_method: data.checkout_method,
-      payment_provider: isTransfer ? "bank_transfer" : "whatsapp",
-      payment_status: "not_paid",
-    });
+    const { id, reference, cart, lines, paymentLinkExpiresAt } =
+      await createPricedOrder(data, {
+        checkout_method: data.checkout_method,
+        payment_provider:
+          data.checkout_method === "interac_etransfer"
+            ? "interac_etransfer"
+            : isTransfer
+              ? "bank_transfer"
+              : "whatsapp",
+        payment_status: "not_paid",
+      });
 
     return {
       reference,
@@ -123,7 +128,9 @@ export const getOrderPaymentState = createServerFn({ method: "POST" })
     const supabaseAdmin = await adminDb();
     const { data: order } = await supabaseAdmin
       .from("orders")
-      .select("reference, payment_status, due_now_cents, balance_cents, total_cents, amount_paid_cents")
+      .select(
+        "reference, payment_status, due_now_cents, balance_cents, total_cents, amount_paid_cents",
+      )
       .eq("reference", data.reference)
       .maybeSingle();
     if (!order) return { found: false as const };
@@ -139,25 +146,88 @@ export const getOrderPaymentState = createServerFn({ method: "POST" })
   });
 
 /** Read bank details only for a committed transfer order with its bearer access key. */
-export const getTransferPayment = createServerFn({ method: "POST" })
+export const markEtransferSent = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
-    z.object({
-      reference: z.string().trim().min(4).max(40),
-      access: z.string().regex(/^[a-f0-9]{64}$/),
-    }).parse(input),
+    z
+      .object({
+        reference: z.string().trim().min(4).max(40),
+        access: z.string().regex(/^[a-f0-9]{64}$/),
+      })
+      .parse(input),
   )
   .handler(async ({ data }) => {
     const supabaseAdmin = await adminDb();
     const { verifyOrderPaymentAccess } = await import("@/lib/order-access.server");
     const { data: order } = await supabaseAdmin
       .from("orders")
-      .select("id, reference, checkout_method, payment_status, status, total_cents, due_now_cents, balance_cents, amount_paid_cents, slip_path, payment_link_expires_at")
+      .select("id, reference, checkout_method, payment_status, payment_link_expires_at")
       .eq("reference", data.reference)
       .maybeSingle();
-    if (!order || order.checkout_method !== "bank_transfer" ||
-        !order.payment_link_expires_at ||
-        !verifyOrderPaymentAccess(order.id, order.reference, data.access, order.payment_link_expires_at)) {
-      throw new Error("This payment link is invalid. Please use the link from your order confirmation.");
+    if (
+      !order ||
+      (order.checkout_method !== "bank_transfer" &&
+        order.checkout_method !== "interac_etransfer") ||
+      !order.payment_link_expires_at ||
+      !verifyOrderPaymentAccess(
+        order.id,
+        order.reference,
+        data.access,
+        order.payment_link_expires_at,
+      )
+    ) {
+      throw new Error(
+        "This payment link is invalid. Please use the link from your order confirmation.",
+      );
+    }
+    if (order.payment_status === "pending_verification") {
+      return { ok: true as const, status: "customer_sent" as const };
+    }
+    if (!["not_paid", "partially_paid"].includes(order.payment_status)) {
+      return { ok: true as const, status: order.payment_status };
+    }
+    const { error } = await supabaseAdmin
+      .from("orders")
+      .update({ payment_status: "pending_verification" })
+      .eq("id", order.id)
+      .in("payment_status", ["not_paid", "partially_paid"]);
+    if (error) throw new Error(error.message);
+    return { ok: true as const, status: "customer_sent" as const };
+  });
+
+export const getTransferPayment = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        reference: z.string().trim().min(4).max(40),
+        access: z.string().regex(/^[a-f0-9]{64}$/),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const supabaseAdmin = await adminDb();
+    const { verifyOrderPaymentAccess } = await import("@/lib/order-access.server");
+    const { data: order } = await supabaseAdmin
+      .from("orders")
+      .select(
+        "id, reference, checkout_method, payment_status, status, total_cents, due_now_cents, balance_cents, amount_paid_cents, slip_path, payment_link_expires_at",
+      )
+      .eq("reference", data.reference)
+      .maybeSingle();
+    if (
+      !order ||
+      (order.checkout_method !== "bank_transfer" &&
+        order.checkout_method !== "interac_etransfer") ||
+      !order.payment_link_expires_at ||
+      !verifyOrderPaymentAccess(
+        order.id,
+        order.reference,
+        data.access,
+        order.payment_link_expires_at,
+      )
+    ) {
+      throw new Error(
+        "This payment link is invalid. Please use the link from your order confirmation.",
+      );
     }
     const canPay = ["not_paid", "partially_paid"].includes(order.payment_status);
     const expired = canPay && Date.parse(order.payment_link_expires_at) <= Date.now();
@@ -167,16 +237,40 @@ export const getTransferPayment = createServerFn({ method: "POST" })
       bank_name: string;
       bank_note: string | null;
     } | null = null;
-    if (canPay && !expired) {
+    if (order.checkout_method === "bank_transfer" && canPay && !expired) {
       const { data: settings, error } = await supabaseAdmin
         .from("settings")
         .select("bank_account_name, bank_account_number, bank_name, bank_note")
         .limit(1)
         .maybeSingle();
       if (error || !settings?.bank_account_number) {
-        throw new Error("Bank transfer details are currently unavailable. Please contact the bakery.");
+        throw new Error(
+          "Bank transfer details are currently unavailable. Please contact the bakery.",
+        );
       }
       bank = settings;
+    }
+    let etransfer: {
+      referenceCode: string;
+      expectedAmountCents: number;
+      status: string;
+      payoutEmail: string | null;
+      recipientName: string | null;
+    } | null = null;
+    if (order.checkout_method === "interac_etransfer") {
+      const { data: settings } = await (supabaseAdmin as any)
+        .from("settings")
+        .select("etransfer_payout_email, etransfer_recipient_name")
+        .limit(1)
+        .maybeSingle();
+      etransfer = {
+        referenceCode: order.reference,
+        expectedAmountCents:
+          order.amount_paid_cents > 0 ? order.balance_cents : order.due_now_cents,
+        status: order.payment_status,
+        payoutEmail: settings?.etransfer_payout_email ?? null,
+        recipientName: settings?.etransfer_recipient_name ?? null,
+      };
     }
     return {
       reference: order.reference,
@@ -185,6 +279,7 @@ export const getTransferPayment = createServerFn({ method: "POST" })
       expiresAt: order.payment_link_expires_at,
       expired,
       bank,
+      etransfer,
       totalCents: order.total_cents,
       dueNowCents: order.amount_paid_cents > 0 ? order.balance_cents : order.due_now_cents,
       balanceCents: order.balance_cents,
@@ -195,7 +290,11 @@ export const getTransferPayment = createServerFn({ method: "POST" })
 const cakeReferenceUploadSchema = z.object({
   uploadId: z.string().uuid(),
   contentType: z.enum(["image/jpeg", "image/png", "image/webp", "image/heic"]),
-  size: z.number().int().positive().max(5 * 1024 * 1024),
+  size: z
+    .number()
+    .int()
+    .positive()
+    .max(5 * 1024 * 1024),
 });
 
 /** Issue a one-file, short-lived upload capability for a private cake reference. */
@@ -203,17 +302,20 @@ export const prepareCakeReferenceUpload = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => cakeReferenceUploadSchema.parse(input))
   .handler(async ({ data }) => {
     const supabaseAdmin = await adminDb();
-    const extension = ({
-      "image/jpeg": "jpg",
-      "image/png": "png",
-      "image/webp": "webp",
-      "image/heic": "heic",
-    } as const)[data.contentType];
+    const extension = (
+      {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp",
+        "image/heic": "heic",
+      } as const
+    )[data.contentType];
     const path = `${data.uploadId}.${extension}`;
     const { data: upload, error } = await supabaseAdmin.storage
       .from("customer-design-references")
       .createSignedUploadUrl(path, { upsert: false });
-    if (error || !upload) throw new Error("Could not prepare your inspiration image. Please try again.");
+    if (error || !upload)
+      throw new Error("Could not prepare your inspiration image. Please try again.");
     return { path, token: upload.token };
   });
 
@@ -225,9 +327,13 @@ const receiptUploadSchema = z.object({
 });
 
 export const prepareTransferReceipt = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => receiptUploadSchema.extend({
-    size: z.number().int().positive().max(MAX_TRANSFER_RECEIPT_BYTES),
-  }).parse(input))
+  .inputValidator((input: unknown) =>
+    receiptUploadSchema
+      .extend({
+        size: z.number().int().positive().max(MAX_TRANSFER_RECEIPT_BYTES),
+      })
+      .parse(input),
+  )
   .handler(async ({ data }) => {
     const { receiptTarget } = await import("@/lib/transfer-receipt.server");
     const supabaseAdmin = await adminDb();
@@ -244,11 +350,15 @@ export const prepareTransferReceipt = createServerFn({ method: "POST" })
   });
 
 export const submitTransferReceipt = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => receiptUploadSchema.extend({
-    payer_name: z.string().trim().min(1).max(100),
-    transfer_reference: z.string().trim().max(80).optional(),
-    transfer_date: z.string().date().optional(),
-  }).parse(input))
+  .inputValidator((input: unknown) =>
+    receiptUploadSchema
+      .extend({
+        payer_name: z.string().trim().min(1).max(100),
+        transfer_reference: z.string().trim().max(80).optional(),
+        transfer_date: z.string().date().optional(),
+      })
+      .parse(input),
+  )
   .handler(async ({ data }) => {
     const { receiptTarget, matchesReceiptImage } = await import("@/lib/transfer-receipt.server");
     const supabaseAdmin = await adminDb();
@@ -262,8 +372,10 @@ export const submitTransferReceipt = createServerFn({ method: "POST" })
     }
     const header = new Uint8Array(await file.slice(0, 64).arrayBuffer());
     if (
-      file.size === 0 || file.size > MAX_TRANSFER_RECEIPT_BYTES ||
-      file.type !== data.contentType || !matchesReceiptImage(header, data.contentType)
+      file.size === 0 ||
+      file.size > MAX_TRANSFER_RECEIPT_BYTES ||
+      file.type !== data.contentType ||
+      !matchesReceiptImage(header, data.contentType)
     ) {
       await bucket.remove([path]);
       throw new Error("The receipt must be a JPG, PNG, WebP or HEIC image up to 15 MB.");
@@ -287,7 +399,11 @@ export const submitTransferReceipt = createServerFn({ method: "POST" })
 
     if (updateError) throw new Error("Could not confirm the receipt. Please try again.");
     if (!updated) {
-      const result = await supabaseAdmin.from("orders").select("slip_path").eq("id", order.id).single();
+      const result = await supabaseAdmin
+        .from("orders")
+        .select("slip_path")
+        .eq("id", order.id)
+        .single();
       if (result.data?.slip_path === path) return { ok: true as const, reference: order.reference };
       if (result.data) await bucket.remove([path]);
       throw new Error("Payment status changed. Please refresh your order before retrying.");
