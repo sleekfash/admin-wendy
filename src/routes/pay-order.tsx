@@ -1,250 +1,365 @@
-import { useEffect, useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useMemo, useState } from "react";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { PageHeader, Section } from "@/components/site/Bits";
+import { z } from "zod";
+import { formatMoney } from "@/lib/money";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { formatMoney } from "@/lib/shop";
-import { getTransferPayment, prepareTransferReceipt, submitTransferReceipt } from "@/lib/orders.functions";
-import { MAX_TRANSFER_RECEIPT_BYTES, PAYMENT_SLIPS_BUCKET, TRANSFER_RECEIPT_TYPES } from "@/lib/order-schemas";
-import { supabase } from "@/integrations/supabase/client";
-
-type ReceiptType = (typeof TRANSFER_RECEIPT_TYPES)[number];
-
-function isReceiptType(type: string): type is ReceiptType {
-  return TRANSFER_RECEIPT_TYPES.some((supportedType) => supportedType === type);
-}
+import { Textarea } from "@/components/ui/textarea";
+import {
+  getTransferPayment,
+  markEtransferSent,
+  prepareTransferReceipt,
+  submitTransferReceipt,
+} from "@/lib/orders.functions";
+import { CheckCircle2, Copy, Loader2, Upload, FileCheck } from "lucide-react";
 
 export const Route = createFileRoute("/pay-order")({
-  head: () => ({
-    meta: [
-      { title: "Complete your order payment — Wendy's Bakehouse" },
-      { name: "robots", content: "noindex,nofollow" },
-      { name: "referrer", content: "no-referrer" },
-    ],
+  validateSearch: z.object({
+    reference: z.string().trim().min(4).max(40),
   }),
-  component: OrderPaymentPage,
+  component: PayOrderPage,
 });
 
-type Payment = {
-  reference: string;
-  paymentStatus: string;
-  cancelled: boolean;
-  totalCents: number;
-  dueNowCents: number;
-  balanceCents: number;
-  slipUploaded: boolean;
-  expiresAt: string;
-  expired: boolean;
-  bank: {
-    bank_account_name: string;
-    bank_account_number: string;
-    bank_name: string;
-    bank_note: string | null;
-  } | null;
-};
-
-function OrderPaymentPage() {
+function PayOrderPage() {
+  const { reference } = Route.useSearch();
+  const navigate = useNavigate();
   const getPayment = useServerFn(getTransferPayment);
+  const markSent = useServerFn(markEtransferSent);
   const prepareReceipt = useServerFn(prepareTransferReceipt);
-  const confirmReceipt = useServerFn(submitTransferReceipt);
-  const [reference, setReference] = useState("");
-  const [access, setAccess] = useState("");
-  const [payment, setPayment] = useState<Payment | null>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [payer, setPayer] = useState("");
-  const [transferReference, setTransferReference] = useState("");
-  const [date, setDate] = useState("");
-  const [slip, setSlip] = useState<{ file: File; uploadId: string } | null>(null);
-  const [clock, setClock] = useState(() => Date.now());
+  const submitReceipt = useServerFn(submitTransferReceipt);
+
+  const [access, setAccess] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [receiptForm, setReceiptForm] = useState({
+    payer_name: "",
+    transfer_reference: "",
+    transfer_date: "",
+  });
 
   useEffect(() => {
-    const timer = window.setInterval(() => setClock(Date.now()), 1000);
-    return () => window.clearInterval(timer);
+    const hash = window.location.hash.replace(/^#/, "");
+    const params = new URLSearchParams(hash);
+    const a = params.get("access");
+    if (a) setAccess(a);
   }, []);
 
-  const secondsRemaining = payment
-    ? Math.max(0, Math.ceil((Date.parse(payment.expiresAt) - clock) / 1000))
-    : 0;
-  const isExpired = Boolean(
-    payment &&
-    (payment.expired || (["not_paid", "partially_paid"].includes(payment.paymentStatus) && secondsRemaining <= 0)),
-  );
-  const countdown = [
-    Math.floor(secondsRemaining / 3600),
-    Math.floor((secondsRemaining % 3600) / 60),
-    secondsRemaining % 60,
-  ].map((n) => String(n).padStart(2, "0")).join(":");
+  const query = useQuery({
+    queryKey: ["transfer-payment", reference, access],
+    queryFn: () => getPayment({ data: { reference, access: access! } }),
+    enabled: Boolean(access),
+    retry: false,
+  });
 
-  useEffect(() => {
-    // The bearer access key is in the URL fragment: it is never sent as part
-    // of a page request or included in referrer headers.
-    const url = new URL(window.location.href);
-    const ref = url.searchParams.get("reference") ?? "";
-    const key = new URLSearchParams(url.hash.slice(1)).get("access") ?? "";
-    setReference(ref);
-    setAccess(key);
-    if (!ref || !key) {
-      setError("Use the secure payment link supplied after submitting your order.");
-      setLoading(false);
-      return;
-    }
-    getPayment({ data: { reference: ref, access: key } })
-      .then(setPayment)
-      .catch((e) => setError(e instanceof Error ? e.message : "Unable to load this payment."))
-      .finally(() => setLoading(false));
-  }, [getPayment]);
+  const data = query.data;
+  const isInterac = data?.etransfer != null;
 
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (busy || !slip) return;
-    const { file, uploadId } = slip;
-    if (!isReceiptType(file.type) || file.size === 0 || file.size > MAX_TRANSFER_RECEIPT_BYTES) {
-      toast.error("Upload a JPG, PNG, WebP or HEIC receipt up to 15 MB.");
-      return;
-    }
-    setBusy(true);
+  const copy = async (label: string, value: string) => {
     try {
-      const receipt = { reference, access, uploadId, contentType: file.type };
-      const upload = await prepareReceipt({ data: { ...receipt, size: file.size } });
-      if (upload.state === "ready") {
-        const { error: uploadError } = await supabase.storage
-          .from(PAYMENT_SLIPS_BUCKET)
-          .uploadToSignedUrl(upload.path, upload.token, file, { contentType: file.type });
-        if (uploadError) throw new Error("Could not upload the receipt. Please try again.");
-      }
-      if (upload.state !== "confirmed") {
-        await confirmReceipt({
-          data: {
-            ...receipt,
-            payer_name: payer,
-            transfer_reference: transferReference || undefined,
-            transfer_date: date || undefined,
-          },
-        });
-      }
-      setPayment((prev) => prev ? { ...prev, paymentStatus: "pending_verification", slipUploaded: true } : prev);
-      setSlip(null);
-      toast.success("Receipt submitted. Your payment is awaiting verification.");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Receipt submission failed.");
-    } finally {
-      setBusy(false);
+      await navigator.clipboard.writeText(value);
+      setCopied(label);
+      setTimeout(() => setCopied((c) => (c === label ? null : c)), 1500);
+    } catch {
+      toast.error("Could not copy. Please copy manually.");
     }
+  };
+
+  const onMarkSent = async () => {
+    if (!access) return;
+    try {
+      await markSent({ data: { reference, access } });
+      toast.success("Thanks — we’ll verify your payment shortly.");
+      void query.refetch();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Could not update.");
+    }
+  };
+
+  const onUploadReceipt = async (file: File) => {
+    if (!access || !data) return;
+    if (file.size > 15 * 1024 * 1024) {
+      toast.error("Receipt must be under 15 MB.");
+      return;
+    }
+    setUploading(true);
+    try {
+      const uploadId = crypto.randomUUID();
+      const contentType = file.type as
+        | "image/jpeg"
+        | "image/png"
+        | "image/webp"
+        | "image/heic";
+      const prep = await prepareReceipt({
+        data: { reference, access, uploadId, contentType, size: file.size },
+      });
+      if (prep.state === "confirmed") {
+        toast.success("Receipt already confirmed.");
+        void query.refetch();
+        return;
+      }
+      if (prep.state === "uploaded") {
+        toast.success("Receipt already uploaded.");
+        void query.refetch();
+        return;
+      }
+      const { path, token } = prep;
+      const bucket = (await import("@/integrations/supabase/client")).supabase.storage.from(
+        "payment-slips",
+      );
+      const { error: upErr } = await bucket.uploadToSignedUrl(path, token, file);
+      if (upErr) throw upErr;
+      await submitReceipt({
+        data: {
+          reference,
+          access,
+          uploadId,
+          contentType,
+          payer_name: receiptForm.payer_name || customerName(),
+          transfer_reference: receiptForm.transfer_reference || undefined,
+          transfer_date: receiptForm.transfer_date || undefined,
+        },
+      });
+      toast.success("Receipt submitted.");
+      void query.refetch();
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const customerName = () => (data ? "" : "");
+
+  if (!access) {
+    return (
+      <div className="mx-auto max-w-lg space-y-4 p-8 text-center">
+        <p className="text-muted-foreground">
+          Open the payment link from your order confirmation to continue.
+        </p>
+      </div>
+    );
   }
 
-  const bank = payment?.bank ?? null;
+  if (query.isLoading) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-4 p-8">
+        <Skeleton className="h-40 w-full" />
+      </div>
+    );
+  }
+
+  if (query.isError || !data) {
+    return (
+      <div className="mx-auto max-w-lg space-y-4 p-8 text-center">
+        <p className="text-destructive">
+          {query.error instanceof Error ? query.error.message : "Could not load payment."}
+        </p>
+        <Button onClick={() => navigate({ to: "/menu" })}>Back to menu</Button>
+      </div>
+    );
+  }
+
+  const expired = data.expired;
+  const cancelled = data.cancelled;
+  const paid = data.paymentStatus === "paid";
+  const pendingVerification = data.paymentStatus === "pending_verification";
 
   return (
-    <>
-      <PageHeader
-        eyebrow={reference ? `Order ${reference}` : "Order payment"}
-        title="Complete your bank transfer"
-        lead="Your order is saved. Transfer the amount due, then upload your payment receipt for verification."
-      />
-      <Section>
-        <div className="mx-auto max-w-2xl space-y-6">
-          {loading && <p role="status">Loading your secure payment details…</p>}
-          {error && <p role="alert" className="text-destructive">{error}</p>}
-          {payment && (
-            <>
-              <div className="rounded-[1.5rem] border border-border bg-card p-6 space-y-3">
-                <h2 className="font-display text-2xl">Order {payment.reference}</h2>
-                <p>Order total: <strong>{formatMoney(payment.totalCents)}</strong></p>
-                <p>Amount due now: <strong>{formatMoney(payment.dueNowCents)}</strong></p>
-                {payment.balanceCents > 0 && <p>Balance due later: {formatMoney(payment.balanceCents)}</p>}
-                <p className="capitalize">Payment status: {payment.paymentStatus.replaceAll("_", " ")}</p>
-                {["not_paid", "partially_paid"].includes(payment.paymentStatus) && !isExpired && (
-                  <p className="text-sm font-semibold text-destructive">
-                    Payment link expires in {countdown} · {new Date(payment.expiresAt).toLocaleString()}
-                  </p>
-                )}
-                {["not_paid", "partially_paid"].includes(payment.paymentStatus) && isExpired && (
-                  <p role="alert" className="text-sm font-semibold text-destructive">
-                    This payment link expired at {new Date(payment.expiresAt).toLocaleString()}.
-                  </p>
-                )}
-                <p className="text-sm text-muted-foreground">
-                  Save your private payment link to return later without placing another order.
-                  Anyone with this link can view the payment instructions, so keep it private.
-                </p>
-                <button type="button" className="rounded-sm border border-input px-4 py-2 text-sm" onClick={() => {
-                  navigator.clipboard.writeText(window.location.href).then(() => toast.success("Private payment link copied")).catch(() => toast.error("Unable to copy the link"));
-                }}>Copy private payment link</button>
-              </div>
-              {!payment.cancelled && ["not_paid", "partially_paid"].includes(payment.paymentStatus) && !isExpired && bank && (
-                <>
-                  <div className="rounded-[1.5rem] border border-border bg-secondary p-6 space-y-2">
-                    <h2 className="font-display text-xl">Transfer to this account</h2>
-                    <p className="font-semibold">{bank.bank_account_name}</p>
-                    <p>{bank.bank_name}</p>
-                    <p>Account number: <strong>{bank.bank_account_number}</strong></p>
-                    {bank.bank_note && <p className="text-sm text-muted-foreground">{bank.bank_note}</p>}
-                    <button type="button" className="rounded-sm border border-input px-4 py-2 text-sm" onClick={() => {
-                      navigator.clipboard.writeText(bank.bank_account_number).then(() => toast.success("Account number copied")).catch(() => toast.error("Unable to copy account number"));
-                    }}>Copy account number</button>
-                  </div>
-                  <form className="space-y-5 rounded-[1.5rem] border border-border p-6" onSubmit={submit}>
-                    <h2 className="font-display text-xl">Submit payment receipt</h2>
-                    <div className="space-y-2">
-                      <Label htmlFor="payer">Name on the transfer</Label>
-                      <Input id="payer" required maxLength={100} value={payer} onChange={e => setPayer(e.target.value)} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="reference">Transfer reference (optional)</Label>
-                      <Input id="reference" maxLength={80} value={transferReference} onChange={e => setTransferReference(e.target.value)} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="date">Transfer date (optional)</Label>
-                      <Input id="date" type="date" value={date} onChange={e => setDate(e.target.value)} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="slip">Payment receipt (JPG, PNG, WebP or HEIC, up to 15 MB)</Label>
-                      <Input id="slip" required type="file" accept={TRANSFER_RECEIPT_TYPES.join(",")} disabled={busy} onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        setSlip(file ? { file, uploadId: crypto.randomUUID() } : null);
-                      }} />
-                    </div>
-                    <button type="submit" disabled={busy || !slip} className="rounded-sm bg-primary px-5 py-3 font-semibold text-primary-foreground disabled:opacity-60">
-                      {busy ? "Submitting receipt…" : "Submit receipt for verification"}
-                    </button>
-                  </form>
-                </>
-              )}
-              {["not_paid", "partially_paid"].includes(payment.paymentStatus) && isExpired && !payment.cancelled && (
-                <div role="alert" className="rounded-[1.5rem] border border-border p-6 space-y-3">
-                  <h2 className="font-display text-xl">Payment link expired</h2>
-                  <p className="text-sm text-muted-foreground">
-                    The three-hour payment window has ended. Your order record is still saved, but
-                    this link can no longer show bank details or accept a receipt. Contact Wendy
-                    with your order reference to request a fresh payment link. Please do not place
-                    the order again.
-                  </p>
-                  <a
-                    href={`https://wa.me/16476202518?text=${encodeURIComponent(`Hello Wendy, my order ${payment.reference} payment link has expired. Please help me with a new payment link.`)}`}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="inline-block rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
-                  >
-                    Request a new payment link
-                  </a>
-                </div>
-              )}
-              {(payment.paymentStatus === "pending_verification" || payment.slipUploaded) && (
-                <div role="status" className="rounded-[1.5rem] border border-border p-6">
-                  Your receipt has been received. Wendy will verify the transfer. No second order is needed.
-                </div>
-              )}
-              {payment.paymentStatus === "paid" && <p role="status">Payment confirmed. Thank you!</p>}
-              {payment.cancelled && <p role="status">This order has been cancelled. Contact the bakery for assistance.</p>}
-            </>
+    <div className="mx-auto max-w-2xl space-y-6 px-4 py-10">
+      <h1 className="font-display text-3xl">
+        {isInterac ? "Pay by Interac e-Transfer" : "Pay by bank transfer"}
+      </h1>
+      <p className="text-muted-foreground">
+        Order reference: <span className="font-mono">{reference}</span>
+      </p>
+
+      {cancelled && (
+        <Card>
+          <CardContent className="p-6 text-center text-destructive">
+            This order has been cancelled.
+          </CardContent>
+        </Card>
+      )}
+
+      {paid && (
+        <Card>
+          <CardContent className="flex flex-col items-center gap-3 p-6 text-center">
+            <CheckCircle2 className="h-10 w-10 text-primary" />
+            <p className="font-medium">Payment received. Thank you!</p>
+          </CardContent>
+        </Card>
+      )}
+
+      {!cancelled && !paid && (
+        <>
+          {expired && (
+            <Card>
+              <CardContent className="p-6 text-center text-destructive">
+                This payment link has expired. Contact Wendy with your order reference to
+                request a new payment link.
+              </CardContent>
+            </Card>
           )}
-          <Link to="/menu" search={{}} className="inline-block underline">Back to the menu</Link>
-        </div>
-      </Section>
-    </>
+
+          {!expired && isInterac && data.etransfer && (
+            <Card>
+              <CardContent className="space-y-4 p-6">
+                <h2 className="font-display text-xl">Interac e-Transfer details</h2>
+                <p className="text-sm text-muted-foreground">
+                  Send an e-Transfer for the amount shown, using your order reference as
+                  the security answer / message. We’ll verify and mark it paid.
+                </p>
+                <div className="space-y-3">
+                  <DetailRow
+                    label="Send to (email)"
+                    value={data.etransfer.payoutEmail ?? "—"}
+                    onCopy={() => copy("email", data.etransfer!.payoutEmail ?? "")}
+                    copied={copied === "email"}
+                  />
+                  <DetailRow
+                    label="Recipient"
+                    value={data.etransfer.recipientName ?? "Wendy's Bakery"}
+                  />
+                  <DetailRow
+                    label="Amount"
+                    value={formatMoney(data.etransfer.expectedAmountCents)}
+                    onCopy={() =>
+                      copy("amount", (data.etransfer!.expectedAmountCents / 100).toFixed(2))
+                    }
+                    copied={copied === "amount"}
+                  />
+                  <DetailRow
+                    label="Reference code (use as security answer)"
+                    value={data.etransfer.referenceCode}
+                    onCopy={() => copy("ref", data.etransfer!.referenceCode)}
+                    copied={copied === "ref"}
+                  />
+                </div>
+                <div className="pt-2">
+                  {pendingVerification ? (
+                    <p className="text-sm text-muted-foreground">
+                      We’ve recorded that you sent it. We’ll verify and mark it paid.
+                    </p>
+                  ) : (
+                    <Button onClick={onMarkSent} disabled={uploading}>
+                      I have sent it
+                    </Button>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {!expired && !isInterac && data.bank && (
+            <Card>
+              <CardContent className="space-y-4 p-6">
+                <h2 className="font-display text-xl">Bank transfer details</h2>
+                <div className="space-y-2 text-sm">
+                  <p>
+                    <span className="font-medium">Bank:</span> {data.bank.bank_name}
+                  </p>
+                  <p>
+                    <span className="font-medium">Account name:</span> {data.bank.bank_account_name}
+                  </p>
+                  <p>
+                    <span className="font-medium">Account number:</span> {data.bank.bank_account_number}
+                  </p>
+                  {data.bank.bank_note && <p className="text-muted-foreground">{data.bank.bank_note}</p>}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {!expired && !isInterac && !paid && (
+            <Card>
+              <CardContent className="space-y-4 p-6">
+                <h2 className="font-display text-xl">Upload transfer receipt</h2>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label>Payer name</Label>
+                    <Input
+                      value={receiptForm.payer_name}
+                      onChange={(e) =>
+                        setReceiptForm({ ...receiptForm, payer_name: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Transfer reference</Label>
+                    <Input
+                      value={receiptForm.transfer_reference}
+                      onChange={(e) =>
+                        setReceiptForm({ ...receiptForm, transfer_reference: e.target.value })
+                      }
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Transfer date</Label>
+                    <Input
+                      type="date"
+                      value={receiptForm.transfer_date}
+                      onChange={(e) =>
+                        setReceiptForm({ ...receiptForm, transfer_date: e.target.value })
+                      }
+                    />
+                  </div>
+                </div>
+                <label className="flex cursor-pointer items-center gap-2 rounded border border-dashed p-4 text-sm">
+                  <Upload className="h-4 w-4" />
+                  {uploading ? "Uploading…" : "Choose receipt image"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/heic"
+                    className="hidden"
+                    disabled={uploading || data.slipUploaded}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) void onUploadReceipt(f);
+                    }}
+                  />
+                </label>
+                {data.slipUploaded && (
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <FileCheck className="h-4 w-4" /> Receipt already submitted.
+                  </p>
+                )}
+              </CardContent>
+            </Card>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+function DetailRow({
+  label,
+  value,
+  onCopy,
+  copied,
+}: {
+  label: string;
+  value: string;
+  onCopy?: () => void;
+  copied?: boolean;
+}) {
+  return (
+    <div className="flex items-center justify-between gap-3 rounded border p-3">
+      <div>
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <p className="font-mono text-sm">{value}</p>
+      </div>
+      {onCopy && (
+        <Button size="sm" variant="outline" onClick={onCopy}>
+          {copied ? <CheckCircle2 className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+        </Button>
+      )}
+    </div>
   );
 }
