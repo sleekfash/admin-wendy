@@ -32,6 +32,8 @@ type Form = {
   bank_account_number: string;
   bank_name: string;
   bank_note: string;
+  etransfer_payout_email: string;
+  etransfer_recipient_name: string;
   whatsapp_number: string;
   delivery_mode: DeliveryMode;
   delivery_origin_postal_code: string;
@@ -66,6 +68,8 @@ export function AdminSettings() {
         bank_account_number: data.bank_account_number,
         bank_name: data.bank_name,
         bank_note: data.bank_note,
+        etransfer_payout_email: (data as any).etransfer_payout_email ?? "",
+        etransfer_recipient_name: (data as any).etransfer_recipient_name ?? "",
         whatsapp_number: data.whatsapp_number,
         delivery_mode: (data.delivery_mode as DeliveryMode) ?? "pickup_only",
         delivery_origin_postal_code: data.delivery_origin_postal_code ?? "",
@@ -138,6 +142,23 @@ export function AdminSettings() {
             rows={3}
             value={form.bank_note}
             onChange={(e) => setForm({ ...form, bank_note: e.target.value })}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>Interac payout email</Label>
+          <Input
+            type="email"
+            value={form.etransfer_payout_email}
+            onChange={(e) => setForm({ ...form, etransfer_payout_email: e.target.value })}
+          />
+        </div>
+        <div className="space-y-2">
+          <Label>Interac recipient name</Label>
+          <Input
+            value={form.etransfer_recipient_name}
+            onChange={(e) =>
+              setForm({ ...form, etransfer_recipient_name: e.target.value })
+            }
           />
         </div>
 
@@ -337,7 +358,7 @@ function DeliveryZones() {
                 })
               }
             />
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-2">
               <span className="text-sm" aria-hidden="true">
                 $
               </span>

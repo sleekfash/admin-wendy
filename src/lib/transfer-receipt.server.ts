@@ -10,22 +10,38 @@ export async function receiptTarget(data: {
   uploadId: string;
   contentType: ReceiptType;
 }) {
-  const { data: order, error } = await supabaseAdmin.from("orders")
-    .select("id, reference, checkout_method, payment_status, status, slip_path, payment_link_expires_at")
+  const { data: order, error } = await supabaseAdmin
+    .from("orders")
+    .select(
+      "id, reference, checkout_method, payment_status, status, slip_path, payment_link_expires_at",
+    )
     .eq("reference", data.reference)
     .maybeSingle();
   if (error) throw new Error("Could not load the order. Please try again.");
-  if (!order || order.checkout_method !== "bank_transfer" ||
-      !order.payment_link_expires_at ||
-      !verifyOrderPaymentAccess(order.id, order.reference, data.access, order.payment_link_expires_at)) {
+  if (
+    !order ||
+    (order.checkout_method !== "bank_transfer" && order.checkout_method !== "interac_etransfer") ||
+    !order.payment_link_expires_at ||
+    !verifyOrderPaymentAccess(order.id, order.reference, data.access, order.payment_link_expires_at)
+  ) {
     throw new Error("Invalid payment link.");
   }
-  if (["not_paid", "partially_paid"].includes(order.payment_status) && Date.parse(order.payment_link_expires_at) <= Date.now()) {
-    throw new Error("This payment link has expired. Contact Wendy with your order reference to request a new payment link.");
+  if (
+    ["not_paid", "partially_paid"].includes(order.payment_status) &&
+    Date.parse(order.payment_link_expires_at) <= Date.now()
+  ) {
+    throw new Error(
+      "This payment link has expired. Contact Wendy with your order reference to request a new payment link.",
+    );
   }
   const path = `${order.id}/transfer-${data.uploadId}.${SLIP_EXTENSIONS[data.contentType]}`;
   const alreadySubmitted = order.slip_path === path;
-  if (!alreadySubmitted && (order.slip_path || order.status === "cancelled" || !["not_paid", "partially_paid"].includes(order.payment_status))) {
+  if (
+    !alreadySubmitted &&
+    (order.slip_path ||
+      order.status === "cancelled" ||
+      !["not_paid", "partially_paid"].includes(order.payment_status))
+  ) {
     throw new Error("This order cannot accept a new receipt. Please contact the bakery.");
   }
   return { order, path, alreadySubmitted };
