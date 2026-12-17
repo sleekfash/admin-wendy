@@ -400,8 +400,9 @@ export function AddToBasket({
                   if (error) throw error;
                   setReferenceImagePath(target.path);
                   setReferencePreview(previewUrl);
-                } catch {
+                } catch (err) {
                   URL.revokeObjectURL(previewUrl);
+                  console.error("Inspiration image upload failed:", err);
                   toast.error("The inspiration image could not be uploaded. Please try again.");
                 } finally {
                   setUploadingReference(false);

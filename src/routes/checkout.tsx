@@ -10,15 +10,11 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCart } from "@/lib/cart";
-import {
-  catalogQueryOptions,
-  formatMoney,
-  FALLBACK_SETTINGS,
-} from "@/lib/shop";
+import { catalogQueryOptions, formatMoney, FALLBACK_SETTINGS } from "@/lib/shop";
 import { placeOrder, previewCart, type PlaceOrderInput } from "@/lib/orders.functions";
 import { cardPaymentsEnabled, startCardPayment } from "@/lib/payments.functions";
 
-type PayMethod = "whatsapp" | "bank_transfer" | "card";
+type PayMethod = "whatsapp" | "interac_etransfer" | "card";
 
 const TITLE = "Checkout — Wendy's Bakehouse, Cakes in Toronto";
 const DESC =
@@ -159,8 +155,12 @@ function CheckoutPage() {
             spec.decoration_character ? `Character: ${spec.decoration_character}` : "",
             spec.occasion_theme ? `Theme: ${spec.occasion_theme}` : "",
             spec.design_description ? `Design description: ${spec.design_description}` : "",
-            spec.reference_image_path ? "Customer inspiration image attached (private admin access)." : "",
-          ].filter(Boolean).join("; ")
+            spec.reference_image_path
+              ? "Customer inspiration image attached (private admin access)."
+              : "",
+          ]
+            .filter(Boolean)
+            .join("; ")
         : "";
       return `• ${line.quantity} × ${line.name}${opts ? ` (${opts})` : ""} — ${formatMoney(line.line_total_cents)}${deposit}${designDetails ? `\n  ${designDetails}` : ""}`;
     });
@@ -204,7 +204,10 @@ function CheckoutPage() {
       toast.error("Please choose the date you need your order.");
       return;
     }
-    if (form.fulfilment === "delivery" && (!form.delivery_area.trim() || !form.delivery_postal_code.trim())) {
+    if (
+      form.fulfilment === "delivery" &&
+      (!form.delivery_area.trim() || !form.delivery_postal_code.trim())
+    ) {
       toast.error("Enter your delivery address and postal code.");
       return;
     }
@@ -250,8 +253,11 @@ function CheckoutPage() {
       const result = await submitOrder({ data: payload });
 
       const waLink = buildWhatsAppLink(result);
-      if (method === "bank_transfer") {
-        if (!result.paymentAccess) throw new Error("Order saved, but the secure payment link could not be created. Please contact the bakery with your order reference.");
+      if (method === "interac_etransfer") {
+        if (!result.paymentAccess)
+          throw new Error(
+            "Order saved, but the secure payment link could not be created. Please contact the bakery with your order reference.",
+          );
         // Fragment keeps the access capability out of server logs and referrer headers.
         const destination = `/pay-order?reference=${encodeURIComponent(result.reference)}#access=${encodeURIComponent(result.paymentAccess)}`;
         clear();
@@ -415,7 +421,6 @@ function CheckoutPage() {
                   onChange={(e) => set("pickup_date", e.target.value)}
                 />
               </div>
-
             </div>
 
             <fieldset className="space-y-2">
@@ -434,7 +439,7 @@ function CheckoutPage() {
                     className={`rounded-sm border px-4 py-2.5 text-sm font-medium ${
                       form.fulfilment === value
                         ? "border-primary bg-primary text-primary-foreground"
-                        : "border-input bg-card"
+                        : "border-border bg-card"
                     }`}
                   >
                     {label}
@@ -477,7 +482,9 @@ function CheckoutPage() {
                 onClick={() => setShowOptionalDetails((open) => !open)}
                 className="w-full text-left text-sm font-semibold"
               >
-                {showOptionalDetails ? "− Hide optional details" : "+ Add special instructions or allergy information (optional)"}
+                {showOptionalDetails
+                  ? "− Hide optional details"
+                  : "+ Add special instructions or allergy information (optional)"}
               </button>
               {showOptionalDetails && (
                 <div id="checkout-optional-details" className="mt-4 space-y-4">
@@ -513,7 +520,8 @@ function CheckoutPage() {
                       onChange={(e) => set("allergies", e.target.value)}
                     />
                     <p className="text-xs text-muted-foreground">
-                      Please tell us about allergies before ordering. We cannot guarantee an allergen-free kitchen.
+                      Please tell us about allergies before ordering. We cannot guarantee an
+                      allergen-free kitchen.
                     </p>
                   </div>
                 </div>
@@ -522,8 +530,12 @@ function CheckoutPage() {
 
             {items.length > 0 && (
               <fieldset className="space-y-3 rounded-[1.5rem] border border-border bg-card p-5">
-                <legend className="eyebrow px-1 text-muted-foreground">How much would you like to pay now?</legend>
-                <label className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${paymentChoice === "deposit" ? "border-primary bg-secondary" : "border-border"}`}>
+                <legend className="eyebrow px-1 text-muted-foreground">
+                  How much would you like to pay now?
+                </legend>
+                <label
+                  className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${paymentChoice === "deposit" ? "border-primary bg-secondary" : "border-border"}`}
+                >
                   <input
                     type="radio"
                     name="payment-choice"
@@ -535,11 +547,14 @@ function CheckoutPage() {
                   <span>
                     <span className="block font-semibold">Pay a 70% deposit</span>
                     <span className="block text-sm text-muted-foreground">
-                      Pay 70% of all products now. Delivery is charged in full at checkout. The remaining 30% of product costs is due before pickup or delivery.
+                      Pay 70% of all products now. Delivery is charged in full at checkout. The
+                      remaining 30% of product costs is due before pickup or delivery.
                     </span>
                   </span>
                 </label>
-                <label className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${paymentChoice === "full" ? "border-primary bg-secondary" : "border-border"}`}>
+                <label
+                  className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${paymentChoice === "full" ? "border-primary bg-secondary" : "border-border"}`}
+                >
                   <input
                     type="radio"
                     name="payment-choice"
@@ -576,9 +591,9 @@ function CheckoutPage() {
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />
                     Chat
                   </TabsTrigger>
-                  <TabsTrigger value="bank_transfer" className="gap-2">
+                  <TabsTrigger value="interac_etransfer" className="gap-2">
                     <Landmark className="h-4 w-4" aria-hidden="true" />
-                    Bank transfer
+                    Interac e-Transfer
                   </TabsTrigger>
                 </TabsList>
 
@@ -606,12 +621,12 @@ function CheckoutPage() {
                   so Wendy can confirm your date and send payment details.
                 </TabsContent>
 
-                <TabsContent value="bank_transfer" className="mt-5 space-y-4">
+                <TabsContent value="interac_etransfer" className="mt-5 space-y-4">
                   <p className="text-sm text-muted-foreground">
-                    Submit your order to continue to the secure payment page. The bank account
-                    details and receipt upload are shown only after your order has been saved. Your
-                    payment link has a three-hour window, so save it before leaving the page. If it
-                    expires before your payment is submitted, contact Wendy to request a fresh link.
+                    Pay by Interac e-Transfer to a Canadian bank account in CAD. After you submit,
+                    you get a payout email, the exact amount, and a reference code. Put the
+                    reference code in the message field of your e-Transfer, then click "I have sent
+                    the e-Transfer". Your order is confirmed only after the payment is matched.
                   </p>
                 </TabsContent>
               </Tabs>
@@ -629,11 +644,12 @@ function CheckoutPage() {
               <div>
                 <Label htmlFor="policies-accepted">I accept the ordering policies.</Label>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Custom cakes require at least two weeks&rsquo; notice. All products use the 70% deposit policy, with delivery collected in full.
-                  or full payment at checkout. Paid options are included in the total; any remaining balance is due before pickup or delivery. Delivery is
-                  $30 in Etobicoke or $35 across the GTA zones. Changes and cancellations follow
-                  the visible terms below. Payments are non-refundable once confirmed. Read the
-                  full{" "}
+                  Custom cakes require at least two weeks&rsquo; notice. All products use the 70%
+                  deposit policy, with delivery collected in full. or full payment at checkout. Paid
+                  options are included in the total; any remaining balance is due before pickup or
+                  delivery. Delivery is $30 in Etobicoke or $35 across the GTA zones. Changes and
+                  cancellations follow the visible terms below. Payments are non-refundable once
+                  confirmed. Read the full{" "}
                   <Link
                     to="/policies"
                     target="_blank"
@@ -723,7 +739,13 @@ function CheckoutPage() {
               )}
               <button
                 type="submit"
-                disabled={busy || !totals || !form.pickup_date || (form.fulfilment === "delivery" && (!form.delivery_area.trim() || !form.delivery_postal_code.trim()))}
+                disabled={
+                  busy ||
+                  !totals ||
+                  !form.pickup_date ||
+                  (form.fulfilment === "delivery" &&
+                    (!form.delivery_area.trim() || !form.delivery_postal_code.trim()))
+                }
                 className="mt-6 w-full rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-60"
               >
                 {busy

@@ -3,7 +3,12 @@ import { z } from "zod";
 /** Client-safe validation shared by every order entry point. */
 
 export const MAX_TRANSFER_RECEIPT_BYTES = 15 * 1024 * 1024;
-export const TRANSFER_RECEIPT_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic"] as const;
+export const TRANSFER_RECEIPT_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/heic",
+] as const;
 export const PAYMENT_SLIPS_BUCKET = "payment-slips";
 
 export const MAX_SLIP_BYTES = 5 * 1024 * 1024;
@@ -33,15 +38,23 @@ export const itemSchema = z.object({
     .max(30)
     .default([]),
   notes: z.string().trim().max(500).optional(),
-  design_specification: z.object({
-    mode: z.enum(["build", "recreate"]),
-    design_reference_slug: z.string().regex(/^[a-z0-9-]{2,120}$/).optional(),
-    colour_specification: z.string().trim().max(160).optional(),
-    decoration_character: z.string().trim().max(120).optional(),
-    occasion_theme: z.string().trim().max(120).optional(),
-    design_description: z.string().trim().max(500).optional(),
-    reference_image_path: z.string().regex(/^[a-f0-9-]{36}\.(?:jpg|png|webp|heic)$/i).optional(),
-  }).optional(),
+  design_specification: z
+    .object({
+      mode: z.enum(["build", "recreate"]),
+      design_reference_slug: z
+        .string()
+        .regex(/^[a-z0-9-]{2,120}$/)
+        .optional(),
+      colour_specification: z.string().trim().max(160).optional(),
+      decoration_character: z.string().trim().max(120).optional(),
+      occasion_theme: z.string().trim().max(120).optional(),
+      design_description: z.string().trim().max(500).optional(),
+      reference_image_path: z
+        .string()
+        .regex(/^[a-f0-9-]{36}\.(?:jpg|png|webp|heic)$/i)
+        .optional(),
+    })
+    .optional(),
 });
 
 export const slipSchema = z.object({
@@ -62,8 +75,14 @@ export const customerFields = {
   }),
   email: z.string().trim().email().max(255).optional().or(z.literal("")),
   phone: z.string().trim().min(6).max(40),
-  pickup_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a fulfillment date.")
-    .refine((value) => !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value, "Enter a valid fulfillment date."),
+  pickup_date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Choose a fulfillment date.")
+    .refine(
+      (value) =>
+        !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value,
+      "Enter a valid fulfillment date.",
+    ),
   pickup_window: z.string().trim().max(60).optional(),
   fulfilment: z.enum(["pickup", "delivery"]),
   delivery_area: z.string().trim().max(160).optional(),
@@ -75,27 +94,44 @@ export const customerFields = {
   items: z.array(itemSchema).min(1).max(30),
 };
 
-const validateFulfilment = (data: { fulfilment: "pickup" | "delivery"; delivery_area?: string | undefined; delivery_postal_code?: string | undefined }, ctx: z.RefinementCtx) => {
+const validateFulfilment = (
+  data: {
+    fulfilment: "pickup" | "delivery";
+    delivery_area?: string | undefined;
+    delivery_postal_code?: string | undefined;
+  },
+  ctx: z.RefinementCtx,
+) => {
   if (data.fulfilment !== "delivery") return;
   if (!data.delivery_area?.trim()) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["delivery_area"], message: "Enter the delivery street address." });
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["delivery_area"],
+      message: "Enter the delivery street address.",
+    });
   }
   if (!data.delivery_postal_code?.trim()) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["delivery_postal_code"], message: "Enter the delivery postal code." });
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["delivery_postal_code"],
+      message: "Enter the delivery postal code.",
+    });
   }
 };
 
-export const orderSchema = z.object({
-  ...customerFields,
-  checkout_method: z.enum(["whatsapp", "bank_transfer"]),
-  payer_name: z.string().trim().max(100).optional(),
-  transfer_reference: z.string().trim().max(80).optional(),
-  transfer_date: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/)
-    .optional()
-    .or(z.literal("")),
-}).superRefine(validateFulfilment);
+export const orderSchema = z
+  .object({
+    ...customerFields,
+    checkout_method: z.enum(["whatsapp", "bank_transfer", "interac_etransfer"]),
+    payer_name: z.string().trim().max(100).optional(),
+    transfer_reference: z.string().trim().max(80).optional(),
+    transfer_date: z
+      .string()
+      .regex(/^\d{4}-\d{2}-\d{2}$/)
+      .optional()
+      .or(z.literal("")),
+  })
+  .superRefine(validateFulfilment);
 
 export const cardOrderSchema = z.object(customerFields).superRefine(validateFulfilment);
 
