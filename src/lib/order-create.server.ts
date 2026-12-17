@@ -9,7 +9,7 @@ import { priceCart, PricingError, leadTimeDays, type PricedCart } from "./pricin
  */
 
 export type OrderMeta = {
-  checkout_method: "whatsapp" | "bank_transfer" | "card";
+  checkout_method: "whatsapp" | "bank_transfer" | "interac_etransfer" | "card";
   payment_provider: string;
   payment_status: PaymentStatus;
   payer_name?: string | null;
@@ -118,10 +118,16 @@ export async function createPricedOrder(
       throw new Error("The cake inspiration image reference is invalid. Please upload it again.");
     }
     const extension = path.split(".").pop()?.toLowerCase();
-    const mime = extension === "jpg" ? "image/jpeg"
-      : extension === "png" ? "image/png"
-      : extension === "webp" ? "image/webp"
-      : extension === "heic" ? "image/heic" : null;
+    const mime =
+      extension === "jpg"
+        ? "image/jpeg"
+        : extension === "png"
+          ? "image/png"
+          : extension === "webp"
+            ? "image/webp"
+            : extension === "heic"
+              ? "image/heic"
+              : null;
     if (!mime) throw new Error("The cake inspiration image format is not supported.");
     const bucket = supabaseAdmin.storage.from("customer-design-references");
     const { data: image, error } = await bucket.download(path);
@@ -130,9 +136,14 @@ export async function createPricedOrder(
     }
     const header = new Uint8Array(await image.slice(0, 64).arrayBuffer());
     const { matchesReceiptImage } = await import("@/lib/transfer-receipt.server");
-    if (image.type !== mime || !matchesReceiptImage(header, mime as "image/jpeg" | "image/png" | "image/webp" | "image/heic")) {
+    if (
+      image.type !== mime ||
+      !matchesReceiptImage(header, mime as "image/jpeg" | "image/png" | "image/webp" | "image/heic")
+    ) {
       await bucket.remove([path]);
-      throw new Error("The cake inspiration image is invalid. Please upload a JPG, PNG, WebP or HEIC image.");
+      throw new Error(
+        "The cake inspiration image is invalid. Please upload a JPG, PNG, WebP or HEIC image.",
+      );
     }
   }
 
@@ -194,17 +205,25 @@ export async function createPricedOrder(
   }
 
   let paymentLinkExpiresAt: string | null = null;
-  if (meta.checkout_method === "bank_transfer") {
+  if (meta.checkout_method === "bank_transfer" || meta.checkout_method === "interac_etransfer") {
     const { data: expiry, error: expiryError } = await supabaseAdmin
       .from("orders")
       .select("payment_link_expires_at")
       .eq("id", order.id)
       .single();
     if (expiryError || !expiry?.payment_link_expires_at) {
-      throw new Error("Your order was saved, but its secure payment deadline could not be confirmed. Contact Wendy with your order reference.");
+      throw new Error(
+        "Your order was saved, but its secure payment deadline could not be confirmed. Contact Wendy with your order reference.",
+      );
     }
     paymentLinkExpiresAt = expiry.payment_link_expires_at;
   }
 
-  return { id: order.id, reference: order.reference, cart, lines, paymentLinkExpiresAt };
+  return {
+    id: order.id,
+    reference: order.reference,
+    cart,
+    lines,
+    paymentLinkExpiresAt,
+  };
 }
