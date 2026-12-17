@@ -1142,7 +1142,7 @@ const settingsSchema = z
       ctx.addIssue({
         code: "custom",
         message: "Add at least one distance band, otherwise no fee can be worked out.",
-        path: ["delivery_origin_postal_code"],
+        path: ["delivery_distance_bands"],
       });
     }
   });
