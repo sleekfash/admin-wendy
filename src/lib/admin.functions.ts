@@ -68,7 +68,9 @@ async function expirePendingBalanceCardSessions(
     if (!payment.stripe_session_id) continue;
     const session = await stripe.checkout.sessions.retrieve(payment.stripe_session_id);
     if (session.status === "complete" && session.payment_status === "paid") {
-      throw new Error("A Stripe balance payment has completed. Refresh the order and wait for its webhook before recording another payment.");
+      throw new Error(
+        "A Stripe balance payment has completed. Refresh the order and wait for its webhook before recording another payment.",
+      );
     }
     if (session.status === "open") {
       await stripe.checkout.sessions.expire(session.id);
@@ -118,6 +120,138 @@ import {
 export { ORDER_STATUSES, PAYMENT_STATUSES, nextOrderStatuses, nextPaymentStatuses };
 
 /** Who am I, as far as the server is concerned. */
+export const adminMarkEtransferPaid = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        bank_reference: z.string().trim().max(120).optional(),
+        sender_name: z.string().trim().max(120).optional(),
+        admin_note: z.string().trim().max(400).optional(),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const db = await admin();
+    const { data: current, error } = await db
+      .from("orders")
+      .select(
+        "id, reference, checkout_method, payment_status, status, amount_paid_cents, due_now_cents, balance_cents, total_cents",
+      )
+      .eq("id", data.id)
+      .single();
+    if (error || !current) throw new Error("That order no longer exists.");
+    if (current.checkout_method !== "interac_etransfer")
+      throw new Error("This order is not an Interac e-Transfer order.");
+    if (["paid", "refunded"].includes(current.payment_status))
+      throw new Error("This e-Transfer is already settled.");
+    if (current.status === "cancelled") throw new Error("This order is cancelled.");
+    const amount =
+      current.amount_paid_cents === 0 ? current.due_now_cents : current.balance_cents;
+    if (amount <= 0) throw new Error("Nothing to mark as paid.");
+    const idempotencyKey = "etransfer-mark-paid:" + data.id + ":" + (data.bank_reference ?? "");
+    const { error: payError } = await db.rpc("record_order_payment", {
+      _order_id: data.id,
+      _amount_cents: amount,
+      _provider: "interac_etransfer",
+      _idempotency_key: idempotencyKey,
+      _provider_reference: data.bank_reference ?? null,
+      _metadata: { source: "admin-etransfer-mark-paid" },
+    });
+    if (payError) throw new Error(payError.message);
+    return { ok: true as const };
+  });
+
+export const adminCancelEtransfer = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((data: unknown) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        note: z.string().trim().min(1).max(400),
+      })
+      .parse(data),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const db = await admin();
+    const { data: current } = await db
+      .from("orders")
+      .select("id, checkout_method, payment_status, status")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (!current || current.checkout_method !== "interac_etransfer")
+      throw new Error("No e-Transfer order found.");
+    if (current.payment_status === "paid") throw new Error("Cannot cancel a paid order.");
+    await db
+      .from("orders")
+      .update({ payment_status: "not_paid", status: "cancelled" })
+      .eq("id", data.id);
+    return { ok: true as const };
+  });
+
+export const adminListPendingEtransfers = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertStaff(context);
+    const db = await admin();
+    const { data, error } = await db
+      .from("orders")
+      .select(
+        "id, reference, customer_name, phone, payment_status, status, total_cents, due_now_cents, amount_paid_cents, balance_cents, payment_link_expires_at, created_at, updated_at",
+      )
+      .eq("checkout_method", "interac_etransfer")
+      .in("payment_status", ["not_paid", "pending_verification", "partially_paid"])
+      .neq("status", "cancelled")
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return (data ?? []).map((o) => ({
+      id: o.id,
+      order_id: o.id,
+      reference_code: o.reference,
+      expected_amount_cents:
+        o.amount_paid_cents === 0 ? o.due_now_cents : o.balance_cents,
+      status: o.payment_status,
+      customer_sent_at:
+        o.payment_status === "pending_verification" ? o.updated_at : null,
+      hold_expires_at: o.payment_link_expires_at,
+      created_at: o.created_at,
+      orders: {
+        reference: o.reference,
+        customer_name: o.customer_name,
+        phone: o.phone,
+        payment_status: o.payment_status,
+        status: o.status,
+        total_cents: o.total_cents,
+        due_now_cents: o.due_now_cents,
+        amount_paid_cents: o.amount_paid_cents,
+        balance_cents: o.balance_cents,
+      },
+    })) as Array<{
+      id: string;
+      order_id: string;
+      reference_code: string;
+      expected_amount_cents: number;
+      status: string;
+      customer_sent_at: string | null;
+      hold_expires_at: string | null;
+      created_at: string;
+      orders: {
+        reference: string;
+        customer_name: string;
+        phone: string;
+        payment_status: string;
+        status: string;
+        total_cents: number;
+        due_now_cents: number;
+        amount_paid_cents: number;
+        balance_cents: number;
+      } | null;
+    }>;
+  });
+
 export const adminWhoAmI = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => ({ role: await assertStaff(context) }));
@@ -179,8 +313,7 @@ export const adminDashboard = createServerFn({ method: "GET" })
       .filter((o) => o.payment_status !== "paid" && o.payment_status !== "refunded")
       .reduce((sum, o) => sum + Math.max(0, (o.total_cents ?? 0) - (o.amount_paid_cents ?? 0)), 0);
 
-    const collectedCents = live
-      .reduce((sum, o) => sum + (o.amount_paid_cents ?? 0), 0);
+    const collectedCents = live.reduce((sum, o) => sum + (o.amount_paid_cents ?? 0), 0);
 
     const tally = new Map<string, number>();
     for (const row of itemsRes.data ?? []) {
@@ -208,7 +341,9 @@ export const adminDashboard = createServerFn({ method: "GET" })
 /** Short-lived signed URL for a private customer cake inspiration image. */
 export const adminCakeReferenceUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((data: unknown) => z.object({ path: z.string().regex(/^[a-f0-9-]{36}\.(?:jpg|png|webp|heic)$/i) }).parse(data))
+  .inputValidator((data: unknown) =>
+    z.object({ path: z.string().regex(/^[a-f0-9-]{36}\.(?:jpg|png|webp|heic)$/i) }).parse(data),
+  )
   .handler(async ({ data, context }) => {
     await assertStaff(context);
     const db = await admin();
@@ -250,7 +385,9 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
 
     const { data: current, error: readError } = await db
       .from("orders")
-      .select("status, payment_status, payment_provider, stripe_session_id, slip_path, due_now_cents, balance_cents, amount_paid_cents, transfer_reference, payment_reference")
+      .select(
+        "status, payment_status, payment_provider, stripe_session_id, slip_path, due_now_cents, balance_cents, amount_paid_cents, transfer_reference, payment_reference",
+      )
       .eq("id", data.id)
       .single();
     if (readError || !current) throw new Error("That order no longer exists.");
@@ -260,7 +397,10 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
     const stripeManaged =
       current.payment_provider === "stripe" || current.stripe_session_id != null;
     if (data.status && data.status !== current.status) {
-      if (data.status === "confirmed" && !["paid", "partially_paid"].includes(current.payment_status)) {
+      if (
+        data.status === "confirmed" &&
+        !["paid", "partially_paid"].includes(current.payment_status)
+      ) {
         throw new Error("Confirm the required payment before confirming this order.");
       }
       if (stripeManaged && current.payment_status === "pending") {
@@ -278,7 +418,9 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
         throw new Error("Stripe payment status is updated automatically by its webhook.");
       }
       if (data.payment_status === "partially_paid") {
-        throw new Error("Record the actual payment amount; payment status is calculated from the payment ledger.");
+        throw new Error(
+          "Record the actual payment amount; payment status is calculated from the payment ledger.",
+        );
       }
       if (!nextPaymentStatuses(current.payment_status).includes(data.payment_status)) {
         throw new Error(
@@ -286,9 +428,13 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
         );
       }
       if (data.payment_status === "paid") {
-        throw new Error("Record the actual received amount in the payment ledger; do not change the payment status manually.");
+        throw new Error(
+          "Record the actual received amount in the payment ledger; do not change the payment status manually.",
+        );
       } else if (data.payment_status === "refunded") {
-        throw new Error("Use the payment provider's refund process and reconcile its refund event; do not mark refunds manually.");
+        throw new Error(
+          "Use the payment provider's refund process and reconcile its refund event; do not mark refunds manually.",
+        );
       } else {
         patch.payment_status =
           data.payment_status === "not_paid" && current.amount_paid_cents > 0
@@ -312,7 +458,9 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     if (!updated) throw new Error("That order changed. Refresh it before trying again.");
     if (patch.slip_path === null && rejectedSlipPath) {
-      const { error: removeError } = await db.storage.from("payment-slips").remove([rejectedSlipPath]);
+      const { error: removeError } = await db.storage
+        .from("payment-slips")
+        .remove([rejectedSlipPath]);
       if (removeError) {
         // The order is already reset and the old slip remains private; log for later cleanup.
         console.error("Rejected payment slip cleanup failed", { orderId: data.id });
@@ -324,18 +472,24 @@ export const adminUpdateOrder = createServerFn({ method: "POST" })
 /** Staff-only record of a verified instalment or outstanding balance payment. */
 export const adminRecordOrderPayment = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({
-    id: z.string().uuid(),
-    amount_cents: z.number().int().positive().max(10_000_000),
-    provider: z.enum(["bank_transfer", "manual", "cash"]),
-    provider_reference: z.string().trim().min(1).max(120),
-  }).parse(input))
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        id: z.string().uuid(),
+        amount_cents: z.number().int().positive().max(10_000_000),
+        provider: z.enum(["bank_transfer", "interac_etransfer", "manual", "cash"]),
+        provider_reference: z.string().trim().min(1).max(120),
+      })
+      .parse(input),
+  )
   .handler(async ({ data, context }) => {
     await assertStaff(context);
     const db = await admin();
     const { data: current, error } = await db
       .from("orders")
-      .select("id, status, payment_status, amount_paid_cents, balance_cents, total_cents, due_now_cents, slip_path")
+      .select(
+        "id, status, payment_status, amount_paid_cents, balance_cents, total_cents, due_now_cents, slip_path",
+      )
       .eq("id", data.id)
       .single();
     if (error || !current) throw new Error("That order no longer exists.");
@@ -351,20 +505,34 @@ export const adminRecordOrderPayment = createServerFn({ method: "POST" })
       throw new Error("The payment amount exceeds the outstanding order total.");
     }
     if (current.amount_paid_cents === 0 && data.amount_cents < current.due_now_cents) {
-      throw new Error("The initial payment must cover the complete 70% merchandise deposit and delivery fee.");
+      throw new Error(
+        "The initial payment must cover the complete 70% merchandise deposit and delivery fee.",
+      );
     }
-    const idempotencyKey = "admin-record:" + data.id + ":" + data.provider + ":" + data.provider_reference.trim().toLowerCase();
+    const idempotencyKey =
+      "admin-record:" +
+      data.id +
+      ":" +
+      data.provider +
+      ":" +
+      data.provider_reference.trim().toLowerCase();
     const { data: result, error: paymentError } = await db.rpc("record_order_payment", {
       _order_id: data.id,
       _amount_cents: data.amount_cents,
       _provider: data.provider,
       _idempotency_key: idempotencyKey,
       _provider_reference: data.provider_reference.trim(),
-      _metadata: { source: "admin-recorded-payment", slip_path: current.payment_status === "pending_verification" ? current.slip_path : null },
+      _metadata: {
+        source: "admin-recorded-payment",
+        slip_path: current.payment_status === "pending_verification" ? current.slip_path : null,
+      },
     });
     if (paymentError) throw new Error(paymentError.message);
     if (current.payment_status === "pending_verification") {
-      const { error: resetSlipError } = await db.from("orders").update({ slip_path: null }).eq("id", data.id);
+      const { error: resetSlipError } = await db
+        .from("orders")
+        .update({ slip_path: null })
+        .eq("id", data.id);
       if (resetSlipError) throw new Error(resetSlipError.message);
     }
     return { ok: true as const, result };
@@ -381,13 +549,23 @@ export const adminRenewTransferPaymentLink = createServerFn({ method: "POST" })
     const db = await admin();
     const { data: current, error: readError } = await db
       .from("orders")
-      .select("id, reference, checkout_method, payment_status, status, slip_path, balance_cents, total_cents, amount_paid_cents")
+      .select(
+        "id, reference, checkout_method, payment_status, status, slip_path, balance_cents, total_cents, amount_paid_cents",
+      )
       .eq("id", data.id)
       .single();
     if (readError || !current) throw new Error("That order no longer exists.");
-    if (current.checkout_method !== "bank_transfer" || !["not_paid", "partially_paid"].includes(current.payment_status) ||
-        current.status === "cancelled" || current.slip_path || current.total_cents <= current.amount_paid_cents) {
-      throw new Error("Only an unpaid or partially paid bank-transfer order without a pending receipt can receive a new payment link.");
+    if (
+      (current.checkout_method !== "bank_transfer" &&
+        current.checkout_method !== "interac_etransfer") ||
+      !["not_paid", "partially_paid"].includes(current.payment_status) ||
+      current.status === "cancelled" ||
+      current.slip_path ||
+      current.total_cents <= current.amount_paid_cents
+    ) {
+      throw new Error(
+        "Only an unpaid or partially paid bank-transfer order without a pending receipt can receive a new payment link.",
+      );
     }
 
     const expiresAt = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
@@ -395,18 +573,24 @@ export const adminRenewTransferPaymentLink = createServerFn({ method: "POST" })
       .from("orders")
       .update({ payment_link_expires_at: expiresAt })
       .eq("id", data.id)
-      .eq("checkout_method", "bank_transfer")
+      .in("checkout_method", ["bank_transfer", "interac_etransfer"])
       .eq("payment_status", current.payment_status)
       .eq("status", current.status)
       .is("slip_path", null)
       .select("id, reference, payment_link_expires_at")
       .maybeSingle();
     if (updateError || !updated?.payment_link_expires_at) {
-      throw new Error("The order changed and its payment link could not be renewed. Refresh and try again.");
+      throw new Error(
+        "The order changed and its payment link could not be renewed. Refresh and try again.",
+      );
     }
 
     const { issueOrderPaymentAccess } = await import("@/lib/order-access.server");
-    const access = issueOrderPaymentAccess(updated.id, updated.reference, updated.payment_link_expires_at);
+    const access = issueOrderPaymentAccess(
+      updated.id,
+      updated.reference,
+      updated.payment_link_expires_at,
+    );
     const origin = new URL(getRequest().url).origin;
     const url = new URL("/pay-order", origin);
     url.searchParams.set("reference", updated.reference);
@@ -423,12 +607,20 @@ export const adminCreateBalanceStripeLink = createServerFn({ method: "POST" })
     const db = await admin();
     const { data: order, error } = await db
       .from("orders")
-      .select("id, reference, email, total_cents, amount_paid_cents, balance_cents, payment_status, status")
+      .select(
+        "id, reference, email, total_cents, amount_paid_cents, balance_cents, payment_status, status",
+      )
       .eq("id", data.id)
       .single();
     if (error || !order) throw new Error("That order no longer exists.");
-    if (order.status === "cancelled" || order.payment_status !== "partially_paid" || order.balance_cents <= 0) {
-      throw new Error("Only a partially paid order with an outstanding balance can receive a balance link.");
+    if (
+      order.status === "cancelled" ||
+      order.payment_status !== "partially_paid" ||
+      order.balance_cents <= 0
+    ) {
+      throw new Error(
+        "Only a partially paid order with an outstanding balance can receive a balance link.",
+      );
     }
 
     const { data: pending, error: pendingError } = await db
@@ -447,16 +639,25 @@ export const adminCreateBalanceStripeLink = createServerFn({ method: "POST" })
 
     if (pending) {
       if (!pending.stripe_session_id) {
-        throw new Error("A balance payment link is already being prepared. Refresh the order before trying again.");
+        throw new Error(
+          "A balance payment link is already being prepared. Refresh the order before trying again.",
+        );
       }
       const existing = await stripe.checkout.sessions.retrieve(pending.stripe_session_id);
-      if (existing.status === "open" && existing.url && pending.amount_cents === order.balance_cents) {
+      if (
+        existing.status === "open" &&
+        existing.url &&
+        pending.amount_cents === order.balance_cents
+      ) {
         return { url: existing.url, amountCents: order.balance_cents };
       }
       if (existing.status === "complete" && existing.payment_status === "paid") {
-        throw new Error("A balance payment is completing. Refresh the order and wait for its webhook before creating another link.");
+        throw new Error(
+          "A balance payment is completing. Refresh the order and wait for its webhook before creating another link.",
+        );
       }
-      await db.from("order_payments")
+      await db
+        .from("order_payments")
         .update({ payment_status: "failed" })
         .eq("id", pending.id)
         .eq("payment_status", "pending");
@@ -464,7 +665,8 @@ export const adminCreateBalanceStripeLink = createServerFn({ method: "POST" })
 
     // Reserve a ledger row before contacting Stripe. A concurrent admin request
     // sees this pending row and cannot create a second live balance session.
-    const idempotencyKey = "balance-session:" + order.id + ":" + order.amount_paid_cents + ":" + crypto.randomUUID();
+    const idempotencyKey =
+      "balance-session:" + order.id + ":" + order.amount_paid_cents + ":" + crypto.randomUUID();
     const { data: reservation, error: reserveError } = await db
       .from("order_payments")
       .insert({
@@ -478,31 +680,49 @@ export const adminCreateBalanceStripeLink = createServerFn({ method: "POST" })
       .select("id")
       .single();
     if (reserveError || !reservation) {
-      throw new Error("A balance payment is already being prepared. Refresh the order before trying again.");
+      throw new Error(
+        "A balance payment is already being prepared. Refresh the order before trying again.",
+      );
     }
 
     const origin = new URL(getRequest().url).origin;
     let session: import("stripe").Stripe.Checkout.Session;
     try {
-      session = await stripe.checkout.sessions.create({
-        mode: "payment",
-        payment_method_types: ["card"],
-        ...(order.email ? { customer_email: order.email } : {}),
-        line_items: [{
-          quantity: 1,
-          price_data: {
-            currency: "cad",
-            unit_amount: order.balance_cents,
-            product_data: { name: "Outstanding balance — " + order.reference },
+      session = await stripe.checkout.sessions.create(
+        {
+          mode: "payment",
+          payment_method_types: ["card"],
+          ...(order.email ? { customer_email: order.email } : {}),
+          line_items: [
+            {
+              quantity: 1,
+              price_data: {
+                currency: "cad",
+                unit_amount: order.balance_cents,
+                product_data: { name: "Outstanding balance — " + order.reference },
+              },
+            },
+          ],
+          metadata: {
+            order_id: order.id,
+            order_reference: order.reference,
+            payment_stage: "balance",
           },
-        }],
-        metadata: { order_id: order.id, order_reference: order.reference, payment_stage: "balance" },
-        payment_intent_data: { metadata: { order_id: order.id, order_reference: order.reference, payment_stage: "balance" } },
-        success_url: origin + "/order-confirmed?ref=" + encodeURIComponent(order.reference),
-        cancel_url: origin + "/menu",
-      }, { idempotencyKey });
+          payment_intent_data: {
+            metadata: {
+              order_id: order.id,
+              order_reference: order.reference,
+              payment_stage: "balance",
+            },
+          },
+          success_url: origin + "/order-confirmed?ref=" + encodeURIComponent(order.reference),
+          cancel_url: origin + "/menu",
+        },
+        { idempotencyKey },
+      );
     } catch (createError) {
-      await db.from("order_payments")
+      await db
+        .from("order_payments")
         .update({ payment_status: "failed" })
         .eq("id", reservation.id)
         .eq("payment_status", "pending");
@@ -522,7 +742,9 @@ export const adminCreateBalanceStripeLink = createServerFn({ method: "POST" })
       .select("id")
       .maybeSingle();
     if (linkError || !linked) {
-      try { await stripe.checkout.sessions.expire(session.id); } catch (expireError) {
+      try {
+        await stripe.checkout.sessions.expire(session.id);
+      } catch (expireError) {
         console.error("balance Stripe session cleanup failed", { orderId: order.id, expireError });
       }
       await db.from("order_payments").update({ payment_status: "failed" }).eq("id", reservation.id);
@@ -900,6 +1122,8 @@ const settingsSchema = z
     bank_account_number: z.string().trim().max(60),
     bank_name: z.string().trim().max(120),
     bank_note: z.string().trim().max(400),
+    etransfer_payout_email: z.string().trim().email().max(255).optional().or(z.literal("")),
+    etransfer_recipient_name: z.string().trim().max(120).optional(),
     whatsapp_number: z.string().trim().max(40),
     delivery_mode: z.enum(["pickup_only", "fixed_zones", "distance"]),
     delivery_origin_postal_code: z.string().trim().max(12).nullable(),
@@ -918,7 +1142,7 @@ const settingsSchema = z
       ctx.addIssue({
         code: "custom",
         message: "Add at least one distance band, otherwise no fee can be worked out.",
-        path: ["delivery_distance_bands"],
+        path: ["delivery_origin_postal_code"],
       });
     }
   });
@@ -931,10 +1155,15 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
     const db = await admin();
     const { id, delivery_distance_bands, ...rest } = data;
     if (data.delivery_mode === "distance" && !data.delivery_origin_postal_code?.trim()) {
-      throw new Error("Enter the bakery's actual origin postal code before enabling distance-based delivery.");
+      throw new Error(
+        "Enter the bakery's actual origin postal code before enabling distance-based delivery.",
+      );
     }
-    if (data.delivery_mode === "distance" && (!delivery_distance_bands.length ||
-      delivery_distance_bands.some((band) => band.max_km <= 0 || band.fee_cents <= 0))) {
+    if (
+      data.delivery_mode === "distance" &&
+      (!delivery_distance_bands.length ||
+        delivery_distance_bands.some((band) => band.max_km <= 0 || band.fee_cents <= 0))
+    ) {
       throw new Error("Distance delivery needs valid positive kilometre bands and fees.");
     }
     const patch = {
@@ -943,7 +1172,7 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
         bands: [...delivery_distance_bands].sort((a, b) => a.max_km - b.max_km),
       },
     };
-    const { error } = await db.from("settings").update(patch).eq("id", id);
+    const { error } = await (db as any).from("settings").update(patch).eq("id", id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
