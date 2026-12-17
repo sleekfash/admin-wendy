@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
+import { z } from "zod";
 import { CreditCard, Copy, Check, Landmark } from "lucide-react";
 import { PageHeader, Section } from "@/components/site/Bits";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import { getTransferPayment, markEtransferSent, submitTransferReceipt, prepareTr
 import { formatMoney } from "@/lib/shop";
 
 export const Route = createFileRoute("/pay-order")({
+  validateSearch: z.object({ reference: z.string().trim().max(40).optional() }),
   head: () => ({
     meta: [{ title: "Pay for your order — Wendy's Bakehouse" }, { name: "robots", content: "noindex" }],
   }),
