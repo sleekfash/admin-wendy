@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getAdminPricing, saveAdminPricing } from "@/lib/admin-pricing.functions";
-import { CUSTOM_CAKE_RULE_GROUPS, isCustomCakeProduct } from "@/lib/custom-cake-contract";
+import { CUSTOM_CAKE_RULE_GROUPS, customCakeMinimumPricingPayload, isCustomCakeProduct } from "@/lib/custom-cake-contract";
 import { isCakeDesignProduct } from "@/lib/cake-designs";
 import { formatMoney } from "@/lib/shop";
 import { Button } from "@/components/ui/button";
@@ -60,8 +60,7 @@ export function AdminPricing({ productId }: { productId?: string | undefined } =
           price_cents: isCustomCakeProduct(id) ? 0 : cents(values["base"]!),
           payment_rule: rule,
           deposit_percent: Number(values["deposit"]),
-          buttercream_minimum_cents: null,
-          fondant_minimum_cents: null,
+          ...customCakeMinimumPricingPayload(id),
           expected_choices: choices,
           choices: choices.map((c) => ({ id: c.id, price_delta_cents: cents(values[c.id]!) })),
         },
