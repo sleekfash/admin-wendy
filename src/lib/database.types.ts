@@ -27,8 +27,8 @@ type EtransferSettingsRow = {
   etransfer_recipient_name: string | null;
 };
 type EtransferSettingsWrite = {
-  etransfer_payout_email?: string | null;
-  etransfer_recipient_name?: string | null;
+  etransfer_payout_email?: string | null | undefined;
+  etransfer_recipient_name?: string | null | undefined;
 };
 
 type TestimonialRow = {
