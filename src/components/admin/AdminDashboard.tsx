@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Link } from "@tanstack/react-router";
 import { adminDashboard } from "@/lib/admin.functions";
+import { getOrderPaymentAmounts } from "@/lib/order-payment-amounts";
 import { statusLabel } from "@/lib/order-status";
 import { formatMoney } from "@/lib/shop";
 import { Badge } from "@/components/ui/badge";
@@ -83,7 +84,7 @@ export function AdminDashboard() {
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <Badge variant="secondary">{statusLabel(o.status)}</Badge>
-                    <span>{formatMoney(o.due_now_cents)}</span>
+                    <span>{formatMoney(getOrderPaymentAmounts(o).dueNowCents)}</span>
                   </div>
                 </li>
               ))}

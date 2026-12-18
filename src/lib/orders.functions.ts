@@ -10,6 +10,7 @@ import {
   TRANSFER_RECEIPT_TYPES,
   type PlaceOrderInput,
 } from "@/lib/order-schemas";
+import { getOrderPaymentAmounts } from "@/lib/order-payment-amounts";
 
 export type { PlaceOrderInput };
 
@@ -229,6 +230,7 @@ export const getTransferPayment = createServerFn({ method: "POST" })
         "This payment link is invalid. Please use the link from your order confirmation.",
       );
     }
+    const paymentAmounts = getOrderPaymentAmounts(order);
     const canPay = ["not_paid", "partially_paid"].includes(order.payment_status);
     const expired = canPay && Date.parse(order.payment_link_expires_at) <= Date.now();
     let bank: {
@@ -258,15 +260,14 @@ export const getTransferPayment = createServerFn({ method: "POST" })
       recipientName: string | null;
     } | null = null;
     if (order.checkout_method === "interac_etransfer") {
-      const { data: settings } = await (supabaseAdmin as any)
+      const { data: settings } = await supabaseAdmin
         .from("settings")
         .select("etransfer_payout_email, etransfer_recipient_name")
         .limit(1)
         .maybeSingle();
       etransfer = {
         referenceCode: order.reference,
-        expectedAmountCents:
-          order.amount_paid_cents > 0 ? order.balance_cents : order.due_now_cents,
+        expectedAmountCents: paymentAmounts.dueNowCents,
         status: order.payment_status,
         payoutEmail: settings?.etransfer_payout_email ?? null,
         recipientName: settings?.etransfer_recipient_name ?? null,
@@ -281,8 +282,8 @@ export const getTransferPayment = createServerFn({ method: "POST" })
       bank,
       etransfer,
       totalCents: order.total_cents,
-      dueNowCents: order.amount_paid_cents > 0 ? order.balance_cents : order.due_now_cents,
-      balanceCents: order.balance_cents,
+      dueNowCents: paymentAmounts.dueNowCents,
+      balanceCents: paymentAmounts.balanceLaterCents,
       slipUploaded: Boolean(order.slip_path),
     };
   });

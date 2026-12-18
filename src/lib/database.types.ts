@@ -22,6 +22,14 @@ type CakeMinimums = {
 };
 type MultipleRow = { allow_multiple: boolean };
 type MultipleWrite = { allow_multiple?: boolean };
+type EtransferSettingsRow = {
+  etransfer_payout_email: string | null;
+  etransfer_recipient_name: string | null;
+};
+type EtransferSettingsWrite = {
+  etransfer_payout_email?: string | null | undefined;
+  etransfer_recipient_name?: string | null | undefined;
+};
 
 type TestimonialRow = {
   id: string;
@@ -69,8 +77,13 @@ export type AppDatabase = Omit<Database, "public"> & {
     };
     Tables: Omit<
       GeneratedTables,
-      "products" | "product_option_groups" | "orders" | "order_items" | "testimonials" | "order_payments"
+      "products" | "product_option_groups" | "orders" | "order_items" | "testimonials" | "order_payments" | "settings"
     > & {
+      settings: AddFields<
+        GeneratedTables["settings"],
+        EtransferSettingsRow,
+        EtransferSettingsWrite
+      >;
       products: AddFields<
         GeneratedTables["products"],
         DepositPercentRow & CakeMinimums,

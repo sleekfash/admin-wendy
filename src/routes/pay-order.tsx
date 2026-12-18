@@ -173,6 +173,26 @@ function PayOrderPage() {
         lead="Send the payment, then confirm below so we can match it to your order."
       />
       <Section>
+        <Card className="mb-6 max-w-xl space-y-3 p-6">
+          <h2 className="font-display text-xl">Payment summary</h2>
+          <dl className="space-y-2 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt>Total</dt>
+              <dd>{formatMoney(data.totalCents)}</dd>
+            </div>
+            <div className="flex justify-between gap-4 font-medium">
+              <dt>Due now</dt>
+              <dd>{formatMoney(data.dueNowCents)}</dd>
+            </div>
+            {data.balanceCents > 0 && (
+              <div className="flex justify-between gap-4 text-muted-foreground">
+                <dt>Balance later</dt>
+                <dd>{formatMoney(data.balanceCents)}</dd>
+              </div>
+            )}
+          </dl>
+        </Card>
+
         {cancelled && (
           <p className="text-destructive">This order has been cancelled.</p>
         )}

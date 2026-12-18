@@ -1172,7 +1172,7 @@ export const adminSaveSettings = createServerFn({ method: "POST" })
         bands: [...delivery_distance_bands].sort((a, b) => a.max_km - b.max_km),
       },
     };
-    const { error } = await (db as any).from("settings").update(patch).eq("id", id);
+    const { error } = await db.from("settings").update(patch).eq("id", id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
