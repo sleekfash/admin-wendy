@@ -28,6 +28,7 @@ jobs:
           bun test tests/minimal-checkout.test.ts
           bun test tests/payment-selection.test.ts
           bun test tests/custom-cake-minimum-price.test.ts
+          bun test tests/order-payment-amounts.test.ts
           SUPABASE_URL=http://127.0.0.1 SUPABASE_PUBLISHABLE_KEY=unit-test-only node scripts/test-pricing-reconciliation.mjs
           node --experimental-strip-types --test tests/order-access.test.ts
           node --experimental-strip-types --test tests/staging-preflight.test.ts
