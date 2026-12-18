@@ -6,6 +6,7 @@ import { FileText, Loader2, Search } from "lucide-react";
 import { adminListOrders, adminSlipUrl, adminCakeReferenceUrl, adminUpdateOrder, adminRenewTransferPaymentLink, adminRecordOrderPayment, adminCreateBalanceStripeLink, adminListPendingEtransfers, adminMarkEtransferPaid, adminCancelEtransfer } from "@/lib/admin.functions";
 import { ORDER_STATUSES, PAYMENT_STATUSES, nextOrderStatuses, nextPaymentStatuses, statusLabel, type OrderStatus, type PaymentStatus } from "@/lib/order-status";
 import { CUSTOM_CAKE_RULE_GROUPS } from "@/lib/custom-cake-contract";
+import { getOrderPaymentAmounts } from "@/lib/order-payment-amounts";
 import { formatMoney } from "@/lib/shop";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -137,7 +138,7 @@ export function AdminOrders({ paymentsOnly = false }: { paymentsOnly?: boolean }
                     <TableCell className="font-medium">{o.reference}</TableCell>
                     <TableCell><div className="min-w-0"><p className="truncate">{o.customer_name}</p><p className="truncate text-xs text-muted-foreground">{o.phone}</p></div></TableCell>
                     <TableCell className="hidden md:table-cell text-sm text-muted-foreground">{o.pickup_date ?? "—"}</TableCell>
-                    <TableCell><div className="min-w-0"><p>{formatMoney(o.total_cents)}</p><p className="text-xs text-muted-foreground">{formatMoney(o.due_now_cents)} due now</p></div></TableCell>
+                    <TableCell><div className="min-w-0"><p>{formatMoney(o.total_cents)}</p><p className="text-xs text-muted-foreground">{formatMoney(getOrderPaymentAmounts(o).dueNowCents)} due now</p></div></TableCell>
                     <TableCell><div className="flex items-center gap-2"><Badge variant={paymentTone(o.payment_status)}>{statusLabel(o.payment_status)}</Badge>{o.slip_path && (<Button size="icon" variant="ghost" onClick={() => openSlip(o)} title="View slip"><FileText className="h-4 w-4" aria-hidden="true" /></Button>)}</div></TableCell>
                     <TableCell className="hidden lg:table-cell"><Select value={o.status} disabled={busy || statusMoves.length === 0} onValueChange={(v) => mutate.mutate({ id: o.id, status: v as OrderStatus })}><SelectTrigger className="h-8 w-36" aria-label="Order status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value={o.status}>{statusLabel(o.status)}</SelectItem>{statusMoves.map((s) => (<SelectItem key={s} value={s}>{statusLabel(s)}</SelectItem>))}</SelectContent></Select></TableCell>
                     <TableCell className="text-right"><div className="flex justify-end gap-2"><Select value={o.payment_status} disabled={busy || paymentMoves.length === 0} onValueChange={(v) => mutate.mutate({ id: o.id, payment_status: v as PaymentStatus })}><SelectTrigger className="h-8 w-40" aria-label="Payment status"><SelectValue /></SelectTrigger><SelectContent><SelectItem value={o.payment_status}>{statusLabel(o.payment_status)}</SelectItem>{paymentMoves.map((s) => (<SelectItem key={s} value={s}>{s === "not_paid" && o.payment_status === "pending_verification" ? "Reject receipt & request replacement" : statusLabel(s)}</SelectItem>))}</SelectContent></Select><Button size="sm" variant="outline" onClick={() => setSelected(o)}>View</Button></div></TableCell>
