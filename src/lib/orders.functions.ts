@@ -260,7 +260,7 @@ export const getTransferPayment = createServerFn({ method: "POST" })
       recipientName: string | null;
     } | null = null;
     if (order.checkout_method === "interac_etransfer") {
-      const { data: settings } = await (supabaseAdmin as any)
+      const { data: settings } = await supabaseAdmin
         .from("settings")
         .select("etransfer_payout_email, etransfer_recipient_name")
         .limit(1)
