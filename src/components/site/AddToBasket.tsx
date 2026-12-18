@@ -12,24 +12,6 @@ import { CUSTOM_CAKE_RULE_GROUPS, isCustomCakeProduct } from "@/lib/custom-cake-
 
 const { sizeLayers, extraTiers, tieringFee, fondantCovering } = CUSTOM_CAKE_RULE_GROUPS;
 
-const RECREATE_COLOURS = [
-  { name: "White", hex: "#FFFFFF" },
-  { name: "Ivory", hex: "#F5F0E6" },
-  { name: "Black", hex: "#222222" },
-  { name: "Red", hex: "#C83D4D" },
-  { name: "Pink", hex: "#E8A5BB" },
-  { name: "Dusty rose", hex: "#B97887" },
-  { name: "Blue", hex: "#5E86C4" },
-  { name: "Navy", hex: "#263B63" },
-  { name: "Lavender", hex: "#B9A5D5" },
-  { name: "Purple", hex: "#76559C" },
-  { name: "Sage", hex: "#9AAE91" },
-  { name: "Green", hex: "#43846B" },
-  { name: "Yellow", hex: "#F1D56A" },
-  { name: "Gold", hex: "#C6A04A" },
-  { name: "Silver", hex: "#B9BEC6" },
-];
-
 export function AddToBasket({
   product,
   design,
@@ -45,10 +27,7 @@ export function AddToBasket({
   const [selections, setSelected] = useState<Record<string, string[]>>({});
   const [quantity, setQuantity] = useState(1);
   const [colourSpecification, setColourSpecification] = useState("");
-  const [selectedColours, setSelectedColours] = useState<string[]>([]);
-  const effectiveColourSpecification = [selectedColours.join(", "), colourSpecification.trim()]
-    .filter(Boolean)
-    .join("; ");
+  const effectiveColourSpecification = colourSpecification.trim();
   const [decorationCharacter, setDecorationCharacter] = useState("");
   const [occasionTheme, setOccasionTheme] = useState("");
   const [designDescription, setDesignDescription] = useState("");
@@ -294,38 +273,18 @@ export function AddToBasket({
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <fieldset className="sm:col-span-2">
             <legend className="text-sm font-semibold">Step 2 — Colour specification</legend>
-            <p className="mt-1 text-xs text-muted-foreground">Choose one or more colours, then add exact shades or a colour combination if needed.</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {RECREATE_COLOURS.map((colour) => {
-                const active = selectedColours.includes(colour.name);
-                return (
-                  <button
-                    key={colour.name}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setSelectedColours((current) =>
-                      active ? current.filter((item) => item !== colour.name) : [...current, colour.name]
-                    )}
-                    className={`inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-medium transition-colors ${active ? "border-primary bg-primary/10" : "border-input bg-background"}`}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="h-4 w-4 rounded-full border border-black/15"
-                      style={{ backgroundColor: colour.hex }}
-                    />
-                    {colour.name}
-                  </button>
-                );
-              })}
-            </div>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Describe the colours, exact shades, or colour combination you want.
+            </p>
             <label className="mt-3 block text-sm font-medium">
-              Exact shade or additional colour notes (optional)
+              Colour details{recreate ? "" : " (optional)"}
               <input
                 maxLength={160}
                 value={colourSpecification}
                 onChange={(event) => setColourSpecification(event.target.value)}
                 placeholder="e.g. warm ivory, muted dusty pink, champagne gold"
                 className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm font-normal"
+                required={recreate}
               />
             </label>
           </fieldset>
