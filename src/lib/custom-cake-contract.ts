@@ -80,6 +80,19 @@ export function isCustomCakeProduct(id: string): boolean {
   return normUuid(id) === CUSTOM_CAKE_PRODUCT_ID;
 }
 
+/** Keep admin pricing writes aligned with the server-enforced custom-cake minimums. */
+export function customCakeMinimumPricingPayload(id: string): {
+  buttercream_minimum_cents: number | null;
+  fondant_minimum_cents: number | null;
+} {
+  return isCustomCakeProduct(id)
+    ? {
+        buttercream_minimum_cents: CUSTOM_CAKE_BUTTERCREAM_MINIMUM_CENTS,
+        fondant_minimum_cents: CUSTOM_CAKE_FONDANT_MINIMUM_CENTS,
+      }
+    : { buttercream_minimum_cents: null, fondant_minimum_cents: null };
+}
+
 export function isCustomCakeCartItem(item: { product_id?: string; slug: string }): boolean {
   return isCustomCakeProduct(item.product_id ?? "") || item.slug === CUSTOM_CAKE_PRODUCT_SLUG;
 }
