@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -19,6 +19,20 @@ export const Route = createFileRoute("/pay-order")({
     meta: [{ title: "Pay for your order — Wendy's Bakehouse" }, { name: "robots", content: "noindex" }],
   }),
   component: PayOrderPage,
+  errorComponent: ({ error }) => (
+    <Section>
+      <p className="text-destructive">
+        That payment link looks invalid. Please open the payment link from your order
+        confirmation email to continue.
+      </p>
+      <p className="text-sm text-muted-foreground">
+        {error instanceof Error ? error.message : null}
+      </p>
+      <Link to="/order-confirmed" className="text-primary underline">
+        Back to order confirmation
+      </Link>
+    </Section>
+  ),
 });
 
 function PayOrderPage() {
