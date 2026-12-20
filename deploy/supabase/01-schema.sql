@@ -531,7 +531,7 @@ ALTER TABLE ONLY public.user_roles
     ADD CONSTRAINT user_roles_user_id_role_key UNIQUE (user_id, role);
 
 --
--- Name: order_items_order_id_idx; Type: INDEX; Schema: public; Owner: -
+-- Name: order_items order_items_order_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX order_items_order_id_idx ON public.order_items USING btree (order_id);
@@ -742,13 +742,61 @@ ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 -- Name: product_option_choices public can read option choices; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "public can read option choices" ON public.product_option_choices FOR SELECT TO authenticated, anon USING (true);
+CREATE POLICY "anon can read available option choices" ON public.product_option_choices FOR SELECT TO anon USING (
+  available = true
+  AND EXISTS (
+    SELECT 1 FROM public.product_option_groups g
+    WHERE g.id = product_option_choices.group_id
+      AND g.available = true
+      AND EXISTS (
+        SELECT 1 FROM public.products p
+        WHERE p.id = g.product_id
+          AND p.available = true
+      )
+  )
+);
+
+CREATE POLICY "signed in can read option choices" ON public.product_option_choices FOR SELECT TO authenticated USING (
+  (
+    available = true
+    AND EXISTS (
+      SELECT 1 FROM public.product_option_groups g
+      WHERE g.id = product_option_choices.group_id
+        AND g.available = true
+        AND EXISTS (
+          SELECT 1 FROM public.products p
+          WHERE p.id = g.product_id
+            AND p.available = true
+        )
+    )
+  )
+  OR public.is_admin()
+);
 
 --
 -- Name: product_option_groups public can read option groups; Type: POLICY; Schema: public; Owner: -
 --
 
-CREATE POLICY "public can read option groups" ON public.product_option_groups FOR SELECT TO authenticated, anon USING (true);
+CREATE POLICY "anon can read available option groups" ON public.product_option_groups FOR SELECT TO anon USING (
+  available = true
+  AND EXISTS (
+    SELECT 1 FROM public.products p
+    WHERE p.id = product_option_groups.product_id
+      AND p.available = true
+  )
+);
+
+CREATE POLICY "signed in can read option groups" ON public.product_option_groups FOR SELECT TO authenticated USING (
+  (
+    available = true
+    AND EXISTS (
+      SELECT 1 FROM public.products p
+      WHERE p.id = product_option_groups.product_id
+        AND p.available = true
+    )
+  )
+  OR public.is_admin()
+);
 
 --
 -- Name: products public can read products; Type: POLICY; Schema: public; Owner: -
