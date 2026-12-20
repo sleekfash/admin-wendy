@@ -23,7 +23,7 @@ Before resuming work, proposing milestones, merging or publishing, read `deploy/
 
 - Package manager is **bun** (`bun.lock` + `bunfig.toml` are committed; README/`vercel.json` still say npm — don't trust them).
 - `bun run dev` / `bun run build` / `bun run lint` / `bun run format` (prettier).
-- No test suite, no CI, no `typecheck` script. Type-check with `bunx tsc --noEmit`.
+- Test suite: `bun test` (7 files, 32 tests as of 2026-12-20). Type-check with `bunx tsc --noEmit`. CI: `.github/workflows/` contains checkout-security and deploy validation workflows; see `deploy/WORK-CHECKLIST.md` for current status.
 
 ## Architecture
 
