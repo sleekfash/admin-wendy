@@ -1,9 +1,8 @@
 import { useState } from "react";
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { z } from "zod";
 import { CreditCard, Copy, Check, Landmark } from "lucide-react";
 import { PageHeader, Section } from "@/components/site/Bits";
 import { Button } from "@/components/ui/button";
@@ -14,7 +13,10 @@ import { getTransferPayment, markEtransferSent, submitTransferReceipt, prepareTr
 import { formatMoney } from "@/lib/shop";
 
 export const Route = createFileRoute("/pay-order")({
-  validateSearch: z.object({ reference: z.string().trim().max(40).optional() }),
+  validateSearch: (search: Record<string, unknown>) => {
+    const raw = search["reference"];
+    return { reference: typeof raw === "string" ? raw : undefined };
+  },
   head: () => ({
     meta: [{ title: "Pay for your order — Wendy's Bakehouse" }, { name: "robots", content: "noindex" }],
   }),
@@ -22,18 +24,19 @@ export const Route = createFileRoute("/pay-order")({
   errorComponent: () => (
     <Section>
       <p className="text-destructive">
-        That payment link is not valid. Open the payment link from your order confirmation to
-        continue.
+        We could not open this payment link. Open the payment link from your order confirmation,
+        or message us on WhatsApp for a new link.
       </p>
-      <Link to="/order-confirmed" className="text-primary underline">
-        Back to order confirmation
-      </Link>
     </Section>
   ),
 });
 
 function PayOrderPage() {
   const { reference } = Route.useSearch();
+  const trimmedReference = typeof reference === "string" ? reference.trim() : "";
+  const invalidLink =
+    typeof reference === "string" &&
+    (trimmedReference.length === 0 || trimmedReference.length > 40);
   const getPayment = useServerFn(getTransferPayment);
   const markSent = useServerFn(markEtransferSent);
   const prepareReceipt = useServerFn(prepareTransferReceipt);
@@ -142,6 +145,17 @@ function PayOrderPage() {
       setUploading(false);
     }
   };
+
+  if (invalidLink) {
+    return (
+      <Section>
+        <p className="text-destructive">
+          We could not open this payment link. Open the payment link from your order confirmation,
+          or message us on WhatsApp for a new link.
+        </p>
+      </Section>
+    );
+  }
 
   if (!access) {
     return (
