@@ -19,7 +19,7 @@ export function SiteFooter() {
         <div className="md:col-span-2">
           <Lockup tone="cream" />
           <p className="mt-5 max-w-sm text-sm text-cocoa-foreground/70">
-            Custom buttercream cakes and Nigerian pastries, made to order in Etobicoke. Every tier
+            Custom buttercream cakes, made to order in Etobicoke. Every tier
             is real cake, with no Styrofoam. Certified food handler.
           </p>
           <div className="mt-6 flex flex-col gap-2 text-sm font-semibold text-gold">
@@ -85,8 +85,8 @@ export function SiteFooter() {
 
       <div className="border-t border-cocoa-foreground/15">
         <p className="mx-auto max-w-[1200px] px-5 py-5 text-xs text-cocoa-foreground/50">
-          © {new Date().getFullYear()} Wendy&rsquo;s Bakehouse — Custom buttercream cakes and
-          pastries in Etobicoke, Toronto. Not affiliated with any restaurant chain of a similar
+          © {new Date().getFullYear()} Wendy&rsquo;s Bakehouse — Custom buttercream cakes in
+          Etobicoke, Toronto. Not affiliated with any restaurant chain of a similar
           name. Our kitchen handles wheat, dairy, eggs and nuts.
         </p>
       </div>

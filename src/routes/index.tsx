@@ -15,9 +15,9 @@ import {
 import { catalogQueryOptions } from "@/lib/shop";
 import { useShopContact } from "@/lib/use-shop-contact";
 
-const TITLE = "Wendy's Bakehouse — Custom cakes and pastries, Etobicoke, Toronto";
+const TITLE = "Wendy's Bakehouse — Custom cakes, Etobicoke, Toronto";
 const DESC =
-  "Custom buttercream cakes and Nigerian pastries, made to order in Etobicoke. Order a cake or send us your own design.";
+  "Custom buttercream cakes, made to order in Etobicoke. Order a cake or send us your own design.";
 
 export const Route = createFileRoute("/")({
   // A catalogue outage must not replace the original hero with an error page.
@@ -71,13 +71,13 @@ function Index() {
         <div className="mx-auto flex min-h-[720px] max-w-[1200px] items-end px-5 pb-12 pt-24 md:min-h-[680px] md:items-center md:py-20 xl:min-h-[760px]">
           <div className="w-full md:max-w-[49%] md:pr-8">
             <p className="eyebrow text-[#ffc4d5]">
-              Now booking {BUSINESS.bookingMonth} · Custom cakes and pastries
+              Now booking {BUSINESS.bookingMonth} · Custom cakes
             </p>
             <h1 className="mt-4 text-3xl font-bold leading-[1.12] text-white md:text-[2.625rem]">
               <span className="text-[#ffc4d5]">Wendy&rsquo;s Bakehouse</span>
             </h1>
             <p className="mt-4 max-w-[48ch] text-sm text-white/90 md:text-base">
-              Custom buttercream cakes and Nigerian pastries, made to order in Etobicoke.
+              Custom buttercream cakes, made to order in Etobicoke.
             </p>
             <p className="mt-3 max-w-[48ch] text-sm text-white/80 md:text-base">
               Every tier is real cake, with no Styrofoam. Prices are shown on each cake, and there
@@ -202,7 +202,7 @@ function Index() {
           Hi, I&rsquo;m Ola of Wendy&rsquo;s Bakehouse.
         </h2>
         <p className="mt-5 max-w-[64ch] text-cocoa-foreground/75">
-          I bake custom buttercream cakes and Nigerian pastries in Etobicoke. I am a certified food
+          I bake custom buttercream cakes in Etobicoke. I am a certified food
           handler, and every tier is real cake, with no Styrofoam. I love bringing your colours,
           theme and message to life, especially for the little ones.
         </p>

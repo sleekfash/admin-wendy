@@ -1,7 +1,7 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { PageHeader, Section } from "@/components/site/Bits";
 import { AddToBasket } from "@/components/site/AddToBasket";
-import { catalogQueryOptions, imageSrc } from "@/lib/shop";
+import { catalogQueryOptions } from "@/lib/shop";
 import { CUSTOM_CAKE_PRODUCT_SLUG } from "@/lib/custom-cake-contract";
 
 export const Route = createFileRoute("/build-your-cake")({
@@ -36,15 +36,7 @@ function BuildYourCakePage() {
       <Section>
         <div className="grid items-start gap-8 md:grid-cols-12">
           <div className="md:col-span-5">
-            <div className="overflow-hidden rounded-[1.75rem] bg-[#e8e2e5]">
-              <img
-                src={imageSrc(product)}
-                alt="Custom buttercream cake example"
-                className="aspect-[4/5] w-full object-contain"
-                loading="eager"
-              />
-            </div>
-            <div className="mt-5">
+            <div>
               <h2 className="font-display text-2xl">Need inspiration?</h2>
               <p className="mt-2 text-sm text-muted-foreground">
                 Pick a cake you like from our previous designs and choose Recreate to make it yours.

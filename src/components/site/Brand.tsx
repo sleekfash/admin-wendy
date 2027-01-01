@@ -34,7 +34,7 @@ export function Lockup({
         className={`h-12 w-[72px] object-contain sm:h-14 sm:w-[84px] ${tone === "cream" ? "brightness-0 invert" : ""}`}
       />
       {withDescriptor && (
-        <span className={`eyebrow text-xs ${descTone}`}>Custom cakes and pastries</span>
+        <span className={`eyebrow text-xs ${descTone}`}>Custom cakes</span>
       )}
     </Link>
   );

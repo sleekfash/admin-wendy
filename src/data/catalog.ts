@@ -26,8 +26,8 @@ export function bookingMonth(date = new Date()): string {
 
 export const BUSINESS = {
   name: "Wendy's Bakehouse",
-  descriptor: "Custom cakes and pastries · Etobicoke, Toronto",
-  tagline: "Custom buttercream cakes and Nigerian pastries, made to order in Etobicoke.",
+  descriptor: "Custom cakes · Etobicoke, Toronto",
+  tagline: "Custom buttercream cakes, made to order in Etobicoke.",
   phoneDisplay: "647-620-2518",
   phoneE164: "16476202518",
   whatsapp: "https://wa.me/16476202518",
@@ -46,7 +46,7 @@ export const BUSINESS = {
 export const FAQS = [
   {
     q: "How much notice do you need?",
-    a: "Custom cakes need at least two weeks' notice. Cupcakes need at least three days. Some designs need more notice, and it shows on the cake. Nigerian pastries and snack boxes need at least 4 days of notice. A rush custom cake under 48 hours may be available when the rush add-on is selected; your date is not held until Wendy confirms it.",
+    a: "Custom cakes need at least two weeks' notice. Cupcakes need at least three days. Some designs need more notice, and it shows on the cake. Snack boxes need at least 4 days of notice. A rush custom cake under 48 hours may be available when the rush add-on is selected; your date is not held until Wendy confirms it.",
   },
   {
     q: "Where do I pick up my order?",

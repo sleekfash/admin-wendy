@@ -7,7 +7,7 @@ import { CtaBand, Eyebrow, PageHeader, Section } from "@/components/site/Bits";
 
 const TITLE = "Meet Ola — Wendy's Bakehouse, Etobicoke";
 const DESC =
-  "Hi, I'm Ola of Wendy's Bakehouse. I bake custom buttercream cakes and Nigerian pastries in Etobicoke. Every tier is real cake, with no Styrofoam.";
+  "Hi, I'm Ola of Wendy's Bakehouse. I bake custom buttercream cakes in Etobicoke. Every tier is real cake, with no Styrofoam.";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -30,7 +30,7 @@ function AboutPage() {
       <PageHeader
         eyebrow="Meet Ola"
         title="Hi, I'm Ola of Wendy's Bakehouse."
-        lead="I bake custom buttercream cakes and Nigerian pastries in Etobicoke."
+        lead="I bake custom buttercream cakes in Etobicoke."
       />
 
       <Section>
