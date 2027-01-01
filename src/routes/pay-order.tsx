@@ -19,14 +19,11 @@ export const Route = createFileRoute("/pay-order")({
     meta: [{ title: "Pay for your order — Wendy's Bakehouse" }, { name: "robots", content: "noindex" }],
   }),
   component: PayOrderPage,
-  errorComponent: ({ error }) => (
+  errorComponent: () => (
     <Section>
       <p className="text-destructive">
         That payment link is not valid. Open the payment link from your order confirmation to
         continue.
-      </p>
-      <p className="text-sm text-muted-foreground">
-        {error instanceof Error ? error.message : null}
       </p>
       <Link to="/order-confirmed" className="text-primary underline">
         Back to order confirmation
@@ -168,7 +165,8 @@ function PayOrderPage() {
     return (
       <Section>
         <p className="text-destructive">
-          {query.error instanceof Error ? query.error.message : "Could not load payment."}
+          We could not open this payment link. Open the payment link from your order confirmation,
+          or message us on WhatsApp for a new link.
         </p>
       </Section>
     );
