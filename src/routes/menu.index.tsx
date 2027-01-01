@@ -9,10 +9,11 @@ import {
 } from "@/components/site/Bits";
 import { CatalogNotice } from "@/components/site/CatalogNotice";
 import { catalogQueryOptions } from "@/lib/shop";
+import { useShopContact } from "@/lib/use-shop-contact";
 
-const TITLE = "Cake Designs — Wendy's Bakehouse, Toronto";
+const TITLE = "Pick your cake — Wendy's Bakehouse, Etobicoke";
 const DESC =
-  "Explore custom cake designs from past celebrations. Request a recreation or customize a design for your own occasion. Pickup in Etobicoke, Toronto.";
+  "Pick a cake and see the price. All cakes are buttercream. For fondant or your own design, ask on WhatsApp. Pickup is near Kipling and Eglinton West in Etobicoke.";
 
 type Search = { category?: string };
 
@@ -36,6 +37,7 @@ export const Route = createFileRoute("/menu/")({
 });
 
 function MenuPage() {
+  const contact = useShopContact();
   const { category } = Route.useSearch();
   const { data, isPending, isError, isFetching, refetch } = useQuery(catalogQueryOptions);
 
@@ -46,25 +48,28 @@ function MenuPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Cake Designs"
-        title="Find a design for your celebration."
-        lead="Explore cakes designs for past celebrations. Choose a design you love and let us recreate and modify it to make it uniquely yours."
+        eyebrow="Pick your cake"
+        title="Pick a cake. Choose a date. Pay."
+        lead="Tap the cake you like. Photos are for reference, so your cake may differ a little. Some designs need more notice, and it shows on the cake."
       />
 
       <Section>
         <div className="mb-8 grid gap-4 rounded-[1.5rem] border border-border bg-secondary p-6 md:grid-cols-[1fr_auto] md:items-center">
           <div>
-            <p className="eyebrow text-muted-foreground">Make it yours</p>
-            <h2 className="mt-2 font-display text-2xl">Build your own cake</h2>
+            <p className="eyebrow text-muted-foreground">Something different?</p>
+            <h2 className="mt-2 font-display text-2xl">
+              Fondant, custom design, tiers or a wedding cake?
+            </h2>
             <p className="mt-2 max-w-[60ch] text-sm text-muted-foreground">
-              Choose your cake size and layers, then personalise its finishes and design details. Your price is calculated before checkout.
+              Send us your photo or idea and we will price it. Every tier is real cake, with no
+              Styrofoam.
             </p>
           </div>
           <Link
             to="/build-your-cake"
             className="inline-flex items-center justify-center rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
           >
-            Build your cake
+            Send us your own design
           </Link>
         </div>
 
@@ -93,7 +98,9 @@ function MenuPage() {
             </Link>
           ))}
           {!isPending && (
-            <span className="ml-auto text-sm text-muted-foreground">{items.length} items</span>
+            <span className="ml-auto text-sm text-muted-foreground">
+              {items.length} {items.length === 1 ? "cake" : "cakes"}
+            </span>
           )}
         </div>
 
@@ -106,14 +113,22 @@ function MenuPage() {
 
         {!isPending && !isError && items.length === 0 && (
           <p className="mt-10 text-sm text-muted-foreground">
-            Nothing in this collection yet — check back soon.
+            No cakes here yet. Check back soon.
           </p>
         )}
 
         <p className="mt-10 max-w-[70ch] text-sm text-muted-foreground">
-          These photographs are examples of cakes previously created for customers. Open a design
-          to request a recreation or personalize it. Every size and selected option is itemized
-          before checkout, so you can confirm the final total for your order.
+          All cakes are buttercream. For fondant or your own design,{" "}
+          <a
+            href={contact.whatsapp}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="font-semibold text-foreground underline decoration-gold underline-offset-4"
+          >
+            ask on WhatsApp
+          </a>
+          . There are no other fees except delivery. Photos are for reference, so your cake may
+          differ a little. Some designs need more notice, and it shows on the cake.
         </p>
       </Section>
 

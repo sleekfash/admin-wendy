@@ -147,7 +147,7 @@ export function AddToBasket({
       <div className="flex flex-wrap items-baseline justify-between gap-3">
         <p className="font-display text-2xl text-gold">
           {customCake && !size
-            ? "Select size and layers to see price"
+            ? "Choose size and layers to see the price"
             : line
               ? formatMoney(line.unit_total_cents)
               : customCake ? "Confirming price…" : `From ${formatMoney(product.starting_price_cents)}`}
@@ -155,7 +155,7 @@ export function AddToBasket({
         {pack && <p className="text-sm text-muted-foreground">{pack}</p>}
         {isDeposit && (
           <p className="text-sm text-muted-foreground">
-            70% deposit available at checkout; pay in full is also available
+            Payment confirms your booking. Pay 70% now or pay in full at checkout.
           </p>
         )}
       </div>
@@ -163,7 +163,7 @@ export function AddToBasket({
       {customCake && sizeGroup && (
         <div className="mt-5 space-y-3">
           <label className="block text-sm font-semibold">
-            Step 1 — Choose size and layers
+            Choose the width, then the layers
             <select
               className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm font-normal"
               value={size}
@@ -203,7 +203,7 @@ export function AddToBasket({
             }
             onClick={() => setCustomizing((open) => !open)}
           >
-            Customize this cake
+            Add extras and colours
           </button>
           <div id={customizationId} hidden={!customizing || recreate} className="space-y-3">
             {tierChoices.length > 0 && (
@@ -240,12 +240,12 @@ export function AddToBasket({
                       );
                     })}
                     <p className="text-muted-foreground">
-                      Stacking fees are included in your quote.
+                      Stacking fees are included in your price.
                     </p>
                   </div>
                 ) : (
                   <p className="mt-2 text-muted-foreground">
-                    Choose a three-layer base to add tiers.
+                    Choose a 3-layer base to add tiers.
                   </p>
                 )}
               </details>
@@ -272,9 +272,9 @@ export function AddToBasket({
       {customCake && (
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <fieldset className="sm:col-span-2">
-            <legend className="text-sm font-semibold">Step 2 — Colour specification</legend>
+            <legend className="text-sm font-semibold">Colour changes or special requests</legend>
             <p className="mt-1 text-xs text-muted-foreground">
-              Describe the colours, exact shades, or colour combination you want.
+              Want different colours? Tell us here and we will confirm any price change by message.
             </p>
             <label className="mt-3 block text-sm font-medium">
               Colour details{recreate ? "" : " (optional)"}
@@ -305,8 +305,8 @@ export function AddToBasket({
       {customCake && (
         <section className="mt-6 space-y-4 rounded-xl border border-border bg-background p-4" aria-labelledby="cake-design-brief">
           <div>
-            <h3 id="cake-design-brief" className="font-display text-xl">Tell us about your design</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Share your idea and one inspiration photo. Wendy will use these details when preparing your cake.</p>
+            <h3 id="cake-design-brief" className="font-display text-xl">Send us your own design</h3>
+            <p className="mt-1 text-sm text-muted-foreground">Send us your photo or idea and we will price it. One inspiration photo is optional.</p>
           </div>
           <label className="block text-sm font-semibold">
             Occasion or theme (optional)
@@ -323,20 +323,20 @@ export function AddToBasket({
             <span className="mt-1 block text-right text-xs font-normal text-muted-foreground">{designDescription.length}/500</span>
           </label>
           <div>
-            <label className="block text-sm font-semibold" htmlFor={`${customizationId}-reference`}>One inspiration image (optional)</label>
-            <p className="mt-1 text-xs text-muted-foreground">JPEG, PNG, WebP or HEIC. Maximum 5 MB. Your image is private and only shared with the bakery for this order.</p>
+            <label className="block text-sm font-semibold" htmlFor={`${customizationId}-reference`}>One inspiration photo (optional)</label>
+            <p className="mt-1 text-xs text-muted-foreground">JPG, PNG, WebP or HEIC up to 5 MB. Your photo is private and only used for this order.</p>
             {referencePreview ? (
               <div className="mt-3 flex items-start gap-3">
                 <img src={referencePreview} alt="Cake inspiration preview" className="h-28 w-28 rounded-lg border object-cover" />
                 <div className="space-y-2">
-                  <p className="text-sm text-muted-foreground">{uploadingReference ? "Uploading securely…" : "Image ready to attach"}</p>
+                  <p className="text-sm text-muted-foreground">{uploadingReference ? "Uploading..." : "Photo ready to attach"}</p>
                   <button type="button" disabled={uploadingReference} onClick={() => { setReferencePreview(""); setReferenceImagePath(""); }}
-                    className="inline-flex items-center gap-1 text-sm font-semibold text-destructive"><X className="h-4 w-4"/>Remove image</button>
+                    className="inline-flex items-center gap-1 text-sm font-semibold text-destructive"><X className="h-4 w-4"/>Remove photo</button>
                 </div>
               </div>
             ) : (
               <label htmlFor={`${customizationId}-reference`} className="mt-3 flex cursor-pointer items-center justify-center gap-3 rounded-lg border border-dashed border-input p-5 text-sm font-semibold hover:bg-secondary">
-                <ImagePlus className="h-5 w-5" /> Choose inspiration image
+                <ImagePlus className="h-5 w-5" /> Add inspiration photo
               </label>
             )}
             <input id={`${customizationId}-reference`} type="file" accept="image/jpeg,image/png,image/webp,image/heic"
@@ -362,7 +362,7 @@ export function AddToBasket({
                 } catch (err) {
                   URL.revokeObjectURL(previewUrl);
                   console.error("Inspiration image upload failed:", err);
-                  toast.error("The inspiration image could not be uploaded. Please try again.");
+                  toast.error("The photo could not be uploaded. Please try again.");
                 } finally {
                   setUploadingReference(false);
                 }
@@ -455,7 +455,7 @@ export function AddToBasket({
       )}
 
       <div className="mt-5 min-h-5 text-sm" aria-live="polite">
-        {pricing.isFetching && <p className="text-muted-foreground">Checking your total...</p>}
+        {pricing.isFetching && <p className="text-muted-foreground">Working out your price...</p>}
         {!pricing.isFetching && pricingError && (
           <p className="text-destructive">
             {pricingError}{" "}
@@ -468,10 +468,10 @@ export function AddToBasket({
         )}
         {!pricing.isFetching && !pricingError && line && (
           <p className="text-muted-foreground">
-            Order total {formatMoney(line.line_total_cents)}
-            {isDeposit &&
-              `; 70% merchandise deposit ${formatMoney(line.line_due_now_cents)} due now; any delivery fee is payable in full at checkout; remaining merchandise balance ${formatMoney(quote?.balance_cents)} due before pickup or delivery`}
-            .
+            Order total {formatMoney(line.line_total_cents)}. Pay{" "}
+            {formatMoney(line.line_due_now_cents)} now (70% deposit). Delivery is charged in full at
+            checkout. The remaining balance of {formatMoney(quote?.balance_cents)} is due before
+            pickup or delivery.
           </p>
         )}
       </div>
@@ -489,7 +489,7 @@ export function AddToBasket({
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <label className="text-sm font-semibold">
-          Qty
+          Quantity
           <input
             type="number"
             min={1}
@@ -513,7 +513,7 @@ export function AddToBasket({
               return;
             }
             if (!line) {
-              toast.error(pricingError ?? "We could not confirm that total. Please try again.");
+              toast.error(pricingError ?? "We could not confirm that price. Please try again.");
               return;
             }
 
@@ -534,26 +534,26 @@ export function AddToBasket({
               ...(design
                 ? {
                     image_url: design.image_url,
-                    notes: `Design reference: ${design.name} (${design.slug}). Decorations depend on selected options.`,
+                    notes: `Design reference: ${design.name}. Decorations may differ from the picture.`,
                   }
                 : {}),
             });
-            toast.success(`${product.name} added to your basket.`);
+            toast.success(`${product.name} added to your order.`);
           }}
           className="inline-flex items-center gap-2 rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-60"
         >
           <ShoppingBag className="h-4 w-4" aria-hidden="true" />
           {line
             ? customCake
-              ? "Add to basket"
-              : `Add to basket - ${formatMoney(line.line_due_now_cents)}`
+              ? "Add to order"
+              : `Add to order — ${formatMoney(line.line_due_now_cents)} due now`
             : "Choose options to price"}
         </button>
         <Link
           to="/cart"
           className="text-sm font-semibold underline decoration-gold underline-offset-4"
         >
-          View basket
+          View your order
         </Link>
       </div>
     </div>

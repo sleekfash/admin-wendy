@@ -12,9 +12,9 @@ import {
   type ShopProduct,
 } from "@/lib/shop";
 
-const TITLE = "Price List & Lead Times — Wendy's Bakehouse, Toronto";
+const TITLE = "Price list — Wendy's Bakehouse, Etobicoke";
 const DESC =
-  "Real CAD prices for celebration cakes and cupcakes in Toronto, with lead times and pickup terms in Etobicoke.";
+  "Prices for custom buttercream cakes and cupcakes in Etobicoke. Pay by card or Interac e-Transfer. Pickup near Kipling and Eglinton West.";
 
 export const Route = createFileRoute("/pricing")({
   head: () => ({
@@ -84,7 +84,7 @@ function PricingPage() {
       <PageHeader
         eyebrow="Price list"
         title="What everything costs, in plain numbers."
-        lead="Every price here is the real CAD price you pay. Sizes and finishes that cost more are listed with exactly how much they add."
+        lead="Prices are shown before you pay. All cakes are buttercream. For fondant or your own design, ask on WhatsApp. There are no other fees except delivery."
       />
 
       <Section>
@@ -112,10 +112,10 @@ function PricingPage() {
                           {p.payment_rule === "deposit" && (
                             <span className="block text-sm text-muted-foreground">
                               {isCustomCakeProduct(p.id)
-                                ? "70% deposit, or pay in full at checkout"
+                                ? "70% deposit or pay in full at checkout"
                                 : p.deposit_percent != null
-                                  ? `${p.deposit_percent}% deposit holds your date`
-                                  : `${formatMoney(p.deposit_cents)} deposit holds your date`}
+                                  ? `${p.deposit_percent}% deposit or pay in full at checkout`
+                                  : `${formatMoney(p.deposit_cents)} deposit or pay in full at checkout`}
                             </span>
                           )}
                         </dt>
@@ -136,10 +136,10 @@ function PricingPage() {
 
             {cakeSizes.length > 0 && (
               <section className="mb-12">
-                <h2 className="text-3xl">Custom cake size and layer prices</h2>
+                <h2 className="text-3xl">Pick the width, then the layers</h2>
                 <p className="mt-2 text-sm text-muted-foreground">
-                  These are complete starting prices for the selected cake size and layer count,
-                  before optional decorations and finishes. They are not surcharges.
+                  These are complete starting prices for the size and layers you choose, before
+                  extras and finishes.
                 </p>
                 <dl className="mt-6 divide-y divide-border border-y border-border">
                   {cakeSizes.map((size) => (
@@ -154,7 +154,7 @@ function PricingPage() {
 
             {allUpgrades.length > 0 && (
               <>
-                <h2 className="text-3xl">Sizes and finishes that add to the price</h2>
+                <h2 className="text-3xl">Extras that add to the price</h2>
                 <dl className="mt-6 divide-y divide-border border-y border-border">
                   {allUpgrades.map((u) => (
                     <div key={u.label} className="flex items-baseline justify-between gap-6 py-4">
@@ -171,7 +171,7 @@ function PricingPage() {
 
             {leadTimes.length > 0 && (
               <>
-                <h2 className="mt-14 text-3xl">Lead times</h2>
+                <h2 className="mt-14 text-3xl">Some designs need more notice</h2>
                 <ul className="mt-6 flex flex-wrap gap-3">
                   {leadTimes.map((lead) => (
                     <li
@@ -188,28 +188,33 @@ function PricingPage() {
 
           <aside className="md:col-span-5">
             <div className="rounded-lg border border-border bg-secondary p-6">
-              <h2 className="font-display text-2xl">How the money works</h2>
+              <h2 className="font-display text-2xl">Payment and pickup</h2>
               <ul className="mt-5 space-y-4 text-sm text-muted-foreground">
                 <li>
-                  <strong className="text-foreground">All products require a 70% deposit</strong>{" "}
-                  with no minimum. Delivery is collected in full. The remaining 30% of merchandise costs is due before pickup or delivery.
+                  <strong className="text-foreground">Payment confirms your booking.</strong> You can
+                  pay 70% now or pay in full at checkout. Delivery is charged in full. The remaining
+                  30% of product costs is due before pickup or delivery.
                 </li>
                 <li>
-                  <strong className="text-foreground">Pickup is free</strong> in Etobicoke. Delivery is calculated from the published delivery price list and collected in full at checkout.
+                  <strong className="text-foreground">Pickup is near Kipling and Eglinton West</strong>{" "}
+                  in Etobicoke. You get the full address after payment. We deliver to covered GTA
+                  areas and work out the fee from the driving distance.
                 </li>
                 <li>
-                  <strong className="text-foreground">Custom cake prices</strong> depend on your selected size, layers and optional finishes.
+                  <strong className="text-foreground">Every tier is real cake</strong>, with no
+                  Styrofoam. Fondant covering is a priced extra; fondant, custom design, tiers or a
+                  wedding cake are custom orders — ask on WhatsApp.
                 </li>
                 <li>
-                  <strong className="text-foreground">Each tier is a full three-layer cake.</strong>{" "}
-                  Fondant figures and sculpted models are not offered.
+                  <strong className="text-foreground">All cakes are buttercream.</strong> Photos are
+                  for reference, so colours, toppers and decorations may differ from the picture.
                 </li>
               </ul>
               <Link
                 to="/build-your-cake"
                 className="mt-7 inline-block rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
               >
-                Build your cake
+                Send us your own design
               </Link>
             </div>
           </aside>

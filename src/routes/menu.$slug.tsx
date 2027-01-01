@@ -47,9 +47,9 @@ export const Route = createFileRoute("/menu/$slug")({
       };
     }
     const { product } = loaderData;
-    const title = `${product.name} — Wendy's Bakehouse, Toronto`;
+    const title = `${product.name} — Wendy's Bakehouse, Etobicoke`;
     const leadTime = publicProductLeadTime(product.lead_time);
-    const desc = `${product.short} ${priceLabel(product)}. ${leadTime ? `${leadTime}. ` : ""}Pickup in Etobicoke, Toronto.`;
+    const desc = `${product.short} ${priceLabel(product)}. ${leadTime ? `${leadTime}. ` : ""}Pickup near Kipling and Eglinton West in Etobicoke.`;
     return {
       meta: [
         { title },
@@ -69,16 +69,16 @@ export const Route = createFileRoute("/menu/$slug")({
 function ProductNotFound() {
   return (
     <Section>
-      <h1 className="text-4xl">That cake design isn&rsquo;t available</h1>
+      <h1 className="text-4xl">We could not find that cake.</h1>
       <p className="mt-4 text-muted-foreground">
-        It may have been renamed or retired. Explore our other cake designs.
+        It may have moved. Pick another cake from the menu.
       </p>
       <Link
         to="/menu"
         search={{}}
         className="mt-6 inline-block rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
       >
-        Back to cake designs
+        Pick your cake
       </Link>
     </Section>
   );
@@ -98,7 +98,7 @@ function ProductPage() {
   const designListing = isCakeDesignProduct(product.id, product.category_id);
 
   const waText = encodeURIComponent(
-    `Hi Wendy, I'd like to order: ${product.name} (${priceLabel(product)}). Could you confirm availability?`,
+    `Hi Wendy, I would like to order ${product.name} (${priceLabel(product)}). Could you confirm my date?`,
   );
 
   return (
@@ -106,7 +106,7 @@ function ProductPage() {
       <Section className="!py-0">
         <nav aria-label="Breadcrumb" className="pt-10 text-sm text-muted-foreground">
           <Link to="/menu" search={{}} className="hover:text-primary">
-            Cake Designs
+            Pick your cake
           </Link>
           <span className="px-2 text-gold">/</span>
           <span className="text-foreground">{product.name}</span>
@@ -162,10 +162,10 @@ function ProductPage() {
               {designListing ? (
                 <div className="space-y-4 rounded-lg border border-border p-5">
                   <p className="text-sm text-muted-foreground">
-                    This photograph shows a custom cake made for a past celebration. Ask Wendy to
-                    recreate the pictured design, subject to decoration availability and a confirmed
-                    total, or use the configurator to personalize it. Select size and layers to see
-                    pricing. Reproducing every pictured detail may require additional options.
+                    Photos are for reference. Every cake is handmade, so colours, toppers and
+                    decorations may differ from the picture. The same applies to designs you send
+                    us. Ask Wendy to recreate this design, or customize it to make it yours. Some
+                    designs need more notice, and it shows on the cake.
                   </p>
                   <div className="flex flex-wrap gap-3">
                     <Link
@@ -174,7 +174,7 @@ function ProductPage() {
                       search={{ design: product.slug, mode: "recreate" }}
                       className="inline-block rounded-sm border border-input px-5 py-3 text-sm font-semibold"
                     >
-                      Recreate this design
+                      Order this cake
                     </Link>
                     <Link
                       to="/menu/$slug"
@@ -218,38 +218,42 @@ function ProductPage() {
                 className="inline-flex items-center gap-2 rounded-sm border border-input px-6 py-3.5 text-sm font-semibold"
               >
                 <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                Chat with Wendy
+                Ask Wendy on WhatsApp
               </a>
             </div>
 
             <Accordion type="single" collapsible className="mt-10">
               <AccordionItem value="terms">
-                <AccordionTrigger>Ordering terms</AccordionTrigger>
+                <AccordionTrigger>Payment and booking</AccordionTrigger>
                 <AccordionContent>
-                  All products require a 70% deposit at checkout, or you may pay in full. Delivery is collected in full. Any remaining product balance is due before pickup or delivery. Your date is held after the required payment is confirmed.
+                  Payment confirms your booking. You can pay 70% now or pay in full at checkout.
+                  Without payment, the cake is not made. Delivery is charged in full. The remaining
+                  30% of product costs is due before pickup or delivery.
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="pickup">
-                <AccordionTrigger>Pickup &amp; delivery</AccordionTrigger>
+                <AccordionTrigger>Pickup and delivery</AccordionTrigger>
                 <AccordionContent>
-                  Pickup is free in Etobicoke, Toronto; the exact address is sent once your date is confirmed. Delivery is based on one-way driving distance from Etobicoke, covers the round trip and is collected in full at checkout. Destinations over 50 km require a manual quote.
+                  Pickup is near Kipling and Eglinton West in Etobicoke. You get the full address
+                  after payment. We also deliver to covered GTA areas. We work out the fee from the
+                  driving distance. Further than 50 km? Ask us on WhatsApp.
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="policies">
-                <AccordionTrigger>Full policies</AccordionTrigger>
+                <AccordionTrigger>Read the order policy</AccordionTrigger>
                 <AccordionContent>
                   Read the complete payment, pickup, delivery and allergen terms on the{" "}
                   <Link to="/policies" className="font-semibold underline underline-offset-4">
-                    Policies page
+                    order policy page
                   </Link>
                   .
                 </AccordionContent>
               </AccordionItem>
               <AccordionItem value="allergens">
-                <AccordionTrigger>Allergens</AccordionTrigger>
+                <AccordionTrigger>Allergies</AccordionTrigger>
                 <AccordionContent>
-                  Baked in a single bakery that handles wheat, dairy, egg and nuts, so cross-contact
-                  cannot be ruled out. Tell me about allergies when you order.
+                  Our kitchen handles wheat, dairy, eggs and nuts. Tell us about allergies when you
+                  order.
                 </AccordionContent>
               </AccordionItem>
             </Accordion>
@@ -259,7 +263,7 @@ function ProductPage() {
 
       {related.length > 0 && (
         <Section tone="sand">
-          <h2 className="text-3xl">You might also like</h2>
+          <h2 className="text-3xl">See more cakes</h2>
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((p) => (
               <ProductCard key={p.slug} product={p} />

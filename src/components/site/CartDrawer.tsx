@@ -25,10 +25,10 @@ export function CartDrawer({ className = "" }: { className?: string }) {
         <button
           type="button"
           className={`relative inline-flex items-center gap-2 rounded-sm border border-input px-3 py-2 text-sm font-medium ${className}`}
-          aria-label={`Open basket, ${count} item${count === 1 ? "" : "s"}`}
+          aria-label={`Open your order, ${count} item${count === 1 ? "" : "s"}`}
         >
           <ShoppingBag className="h-4 w-4" aria-hidden="true" />
-          <span className="hidden sm:inline">Basket</span>
+          <span className="hidden sm:inline">Order</span>
           {count > 0 && (
             <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-primary-foreground">
               {count}
@@ -39,25 +39,25 @@ export function CartDrawer({ className = "" }: { className?: string }) {
 
       <SheetContent side="right" className="flex w-full flex-col gap-0 sm:max-w-md">
         <SheetHeader className="border-b border-border">
-          <SheetTitle className="font-display text-2xl">Your basket</SheetTitle>
+          <SheetTitle className="font-display text-2xl">Your order</SheetTitle>
           <SheetDescription>
             {count === 0
-              ? "Nothing here yet."
-              : `${count} item${count === 1 ? "" : "s"} ready to order.`}
+              ? "Your order is empty."
+              : `${count} item${count === 1 ? "" : "s"} in your order.`}
           </SheetDescription>
         </SheetHeader>
 
         <div className="flex-1 overflow-y-auto px-4 py-4">
           {items.length === 0 ? (
             <div className="py-16 text-center">
-              <p className="text-sm text-muted-foreground">Add a cake to get started.</p>
+              <p className="text-sm text-muted-foreground">Pick a cake to get started.</p>
               <Link
                 to="/menu"
                 search={{}}
                 onClick={() => setOpen(false)}
                 className="mt-5 inline-block rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
               >
-                Browse the menu
+                Pick your cake
               </Link>
             </div>
           ) : (
@@ -137,7 +137,7 @@ export function CartDrawer({ className = "" }: { className?: string }) {
                           </span>
                           {line && (
                             <span className="block text-[11px] text-muted-foreground">
-                              {formatMoney(line.line_due_now_cents)} due now (70%)
+                              {formatMoney(line.line_due_now_cents)} due now (70% deposit)
                             </span>
                           )}
                         </span>
@@ -171,12 +171,12 @@ export function CartDrawer({ className = "" }: { className?: string }) {
             {pricingError && <p className="mt-2 text-xs text-destructive">{pricingError}</p>}
             <Button asChild className="mt-4 w-full">
               <Link to="/checkout" onClick={() => setOpen(false)}>
-                Checkout
+                Continue to checkout
               </Link>
             </Button>
             <Button asChild variant="ghost" className="mt-1 w-full">
               <Link to="/cart" onClick={() => setOpen(false)}>
-                View full basket
+                View your order
               </Link>
             </Button>
           </div>

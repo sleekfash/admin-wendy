@@ -25,13 +25,13 @@ export function CatalogNotice({
         {empty
           ? "The cake menu is being updated."
           : cached
-            ? "We couldn’t refresh the cake menu."
-            : "The cake menu is taking a little longer."}
+            ? "We could not refresh the cakes."
+            : "The cakes are taking a little longer to load."}
       </p>
       <p className="mt-2 max-w-[65ch] text-sm text-muted-foreground">
         {cached
-          ? "You can still browse the cakes already loaded. Retry for the latest details, or ask Wendy on WhatsApp."
-          : "Please try again, or contact Wendy on WhatsApp to discuss your cake, date and current prices."}
+          ? "You can still see the cakes already loaded. Try again for the latest prices, or message us on WhatsApp."
+          : "Please try again, or message us on WhatsApp to ask about a cake, date and price."}
       </p>
       <div className="mt-4 flex flex-wrap gap-3">
         <button
@@ -40,13 +40,13 @@ export function CatalogNotice({
           disabled={busy}
           className="min-h-11 rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground disabled:opacity-60"
         >
-          {busy ? "Trying again…" : "Retry cake menu"}
+          {busy ? "Trying again…" : "Try again"}
         </button>
         <a
           href={contact.whatsapp}
           className="min-h-11 rounded-sm border border-border px-5 py-3 text-sm font-semibold"
         >
-          Chat with Wendy
+          Message us on WhatsApp
         </a>
       </div>
     </div>

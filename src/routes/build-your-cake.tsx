@@ -13,8 +13,12 @@ export const Route = createFileRoute("/build-your-cake")({
   },
   head: () => ({
     meta: [
-      { title: "Build Your Cake — Wendy's Bakehouse" },
-      { name: "description", content: "Design a custom celebration cake with Wendy's Bakehouse. Choose size, layers, finishes and details, then review your itemised total before checkout." },
+      { title: "Send us your own design — Wendy's Bakehouse" },
+      {
+        name: "description",
+        content:
+          "Build your cake or send us your own design. Choose size and layers, then add colours and design details. Pickup near Kipling and Eglinton West in Etobicoke.",
+      },
     ],
   }),
   component: BuildYourCakePage,
@@ -25,9 +29,9 @@ function BuildYourCakePage() {
   return (
     <>
       <PageHeader
-        eyebrow="Build Your Cake"
-        title="A cake designed around your celebration."
-        lead="Start with your cake size and layers, then personalise its finishes and details. Your choices are priced before you add the cake to your basket."
+        eyebrow="Something different?"
+        title="Send us your own design."
+        lead="Pick your size and layers, then tell us your colours, theme and design details. Add one inspiration photo if you have one. You see the price before you add the cake to your order."
       />
       <Section>
         <div className="grid items-start gap-8 md:grid-cols-12">
@@ -35,7 +39,7 @@ function BuildYourCakePage() {
             <div className="overflow-hidden rounded-[1.75rem] bg-[#e8e2e5]">
               <img
                 src={imageSrc(product)}
-                alt="Custom celebration cake example"
+                alt="Custom buttercream cake example"
                 className="aspect-[4/5] w-full object-contain"
                 loading="eager"
               />
@@ -43,10 +47,14 @@ function BuildYourCakePage() {
             <div className="mt-5">
               <h2 className="font-display text-2xl">Need inspiration?</h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                Browse previous Wendy's Bakehouse designs and choose Recreate to adapt a reference cake.
+                Pick a cake you like from our previous designs and choose Recreate to make it yours.
               </p>
-              <Link to="/menu" search={{}} className="mt-4 inline-block rounded-sm border border-input px-5 py-3 text-sm font-semibold">
-                Browse cake designs
+              <Link
+                to="/menu"
+                search={{}}
+                className="mt-4 inline-block rounded-sm border border-input px-5 py-3 text-sm font-semibold"
+              >
+                See more cakes
               </Link>
             </div>
           </div>

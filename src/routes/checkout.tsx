@@ -16,9 +16,9 @@ import { cardPaymentsEnabled, startCardPayment } from "@/lib/payments.functions"
 
 type PayMethod = "whatsapp" | "interac_etransfer" | "card";
 
-const TITLE = "Checkout — Wendy's Bakehouse, Cakes in Toronto";
+const TITLE = "Checkout — Wendy's Bakehouse";
 const DESC =
-  "Confirm your order over WhatsApp or by bank transfer, for collection in Etobicoke, Toronto.";
+  "Confirm your order for pickup near Kipling and Eglinton West in Etobicoke, or delivery to a covered GTA area.";
 
 export const Route = createFileRoute("/checkout")({
   head: () => ({
@@ -289,7 +289,7 @@ function CheckoutPage() {
       <>
         <PageHeader
           eyebrow={`Order ${done.reference}`}
-          title="Order received — payment pending."
+          title="Order received. Payment confirms your booking."
           lead="Your date is held once your payment is confirmed. Here is what happens next."
         />
         <Section>
@@ -297,15 +297,15 @@ function CheckoutPage() {
             <li className="border-t border-border pt-5">
               <h2 className="font-display text-xl">
                 {done.method === "whatsapp"
-                  ? "Send your receipt on WhatsApp"
-                  : "Payment verification"}
+                  ? "Send your order on WhatsApp"
+                  : "Payment check"}
               </h2>
               <p className="mt-2 text-sm text-muted-foreground">
                 {done.method === "whatsapp"
-                  ? "Your itemised receipt is ready to send — tap the button below if the chat did not open."
+                  ? "Your order is ready to send. Tap the button below if the chat did not open."
                   : done.slipUploaded
-                    ? "Wendy checks your slip against the account and marks the order paid, usually within a few hours."
-                    : "Wendy confirms the transfer against the account and marks the order paid, usually within a few hours."}
+                    ? "We check your receipt against the account and mark the order paid, usually within a few hours."
+                    : "We check the e-Transfer against the account and mark the order paid, usually within a few hours."}
               </p>
             </li>
             <li className="border-t border-border pt-5">
@@ -318,9 +318,9 @@ function CheckoutPage() {
               </p>
             </li>
             <li className="border-t border-border pt-5">
-              <h2 className="font-display text-xl">Collection in Etobicoke</h2>
+              <h2 className="font-display text-xl">Pickup near Kipling and Eglinton West</h2>
               <p className="mt-2 text-sm text-muted-foreground">
-                The pickup address is released once your order is confirmed.
+                You get the full address after payment.
               </p>
             </li>
           </ol>
@@ -332,14 +332,14 @@ function CheckoutPage() {
               className="inline-flex items-center gap-2 rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
             >
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
-              Send receipt in chat
+              Send order on WhatsApp
             </a>
             <Link
               to="/menu"
               search={{}}
               className="rounded-sm border border-input px-5 py-3 text-sm font-semibold"
             >
-              Back to the menu
+              Pick another cake
             </Link>
           </div>
         </Section>
@@ -350,14 +350,14 @@ function CheckoutPage() {
   if (items.length === 0) {
     return (
       <>
-        <PageHeader eyebrow="Checkout" title="There is nothing to check out yet." />
+        <PageHeader eyebrow="Your order" title="Your order is empty." />
         <Section>
           <Link
             to="/menu"
             search={{}}
             className="rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
           >
-            Browse the menu
+            Pick your cake
           </Link>
         </Section>
       </>
@@ -367,9 +367,9 @@ function CheckoutPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Checkout"
-        title="Just a few details to finish."
-        lead="Your selections are saved. Confirm your details and fulfilment date, then choose your payment amount."
+        eyebrow="Your order"
+        title="Your details and date."
+        lead="Payment confirms your booking. Choose your date, pickup or delivery, then pay 70% now or pay in full."
       />
 
       <Section>
@@ -377,7 +377,7 @@ function CheckoutPage() {
           <div className="space-y-6 md:col-span-7">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="name">Your name</Label>
+                <Label htmlFor="name">Name</Label>
                 <Input
                   id="name"
                   required
@@ -399,7 +399,7 @@ function CheckoutPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="email">Email (optional, for order updates)</Label>
+              <Label htmlFor="email">Email (optional)</Label>
               <Input
                 id="email"
                 type="email"
@@ -420,16 +420,20 @@ function CheckoutPage() {
                   value={form.pickup_date}
                   onChange={(e) => set("pickup_date", e.target.value)}
                 />
+                <p className="text-xs text-muted-foreground">
+                  Custom cakes need at least two weeks&rsquo; notice. Some designs need more, and it
+                  shows on the cake.
+                </p>
               </div>
             </div>
 
             <fieldset className="space-y-2">
-              <legend className="text-sm font-semibold">Collection</legend>
+              <legend className="text-sm font-semibold">Pickup or delivery</legend>
               <div className="flex flex-wrap gap-2">
                 {(
                   [
-                    ["pickup", "Pickup in Etobicoke"],
-                    ["delivery", "Delivery to your postal code"],
+                    ["pickup", "Pickup near Kipling and Eglinton West"],
+                    ["delivery", "Delivery to a covered GTA area"],
                   ] as const
                 ).map(([value, label]) => (
                   <button
@@ -484,12 +488,12 @@ function CheckoutPage() {
               >
                 {showOptionalDetails
                   ? "− Hide optional details"
-                  : "+ Add special instructions or allergy information (optional)"}
+                  : "+ Add special requests or allergy information (optional)"}
               </button>
               {showOptionalDetails && (
                 <div id="checkout-optional-details" className="mt-4 space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="window">Preferred time (optional)</Label>
+                    <Label htmlFor="window">Time (optional)</Label>
                     <select
                       id="window"
                       value={form.pickup_window}
@@ -502,11 +506,11 @@ function CheckoutPage() {
                     </select>
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="notes">Special instructions (optional)</Label>
+                    <Label htmlFor="notes">Colour changes or special requests (optional)</Label>
                     <Textarea
                       id="notes"
                       maxLength={1000}
-                      placeholder="Only if there is something else we should know"
+                      placeholder="Tell us here and we will confirm any price change by message."
                       value={form.notes}
                       onChange={(e) => set("notes", e.target.value)}
                     />
@@ -520,8 +524,8 @@ function CheckoutPage() {
                       onChange={(e) => set("allergies", e.target.value)}
                     />
                     <p className="text-xs text-muted-foreground">
-                      Please tell us about allergies before ordering. We cannot guarantee an
-                      allergen-free kitchen.
+                      Our kitchen handles wheat, dairy, eggs and nuts. Tell us about allergies before
+                      ordering.
                     </p>
                   </div>
                 </div>
@@ -545,7 +549,7 @@ function CheckoutPage() {
                     className="mt-1 accent-primary"
                   />
                   <span>
-                    <span className="block font-semibold">Pay a 70% deposit</span>
+                    <span className="block font-semibold">Pay 70% now</span>
                     <span className="block text-sm text-muted-foreground">
                       Pay 70% of all products now. Delivery is charged in full at checkout. The
                       remaining 30% of product costs is due before pickup or delivery.
@@ -566,7 +570,7 @@ function CheckoutPage() {
                   <span>
                     <span className="block font-semibold">Pay in full</span>
                     <span className="block text-sm text-muted-foreground">
-                      Pay the complete order total now, including custom cake options and delivery.
+                      Pay the complete order total now, including delivery.
                     </span>
                   </span>
                 </label>
@@ -574,7 +578,7 @@ function CheckoutPage() {
             )}
 
             <div className="rounded-[1.5rem] border border-border bg-card p-5">
-              <h2 className="eyebrow text-muted-foreground">How you&rsquo;d like to pay</h2>
+              <h2 className="eyebrow text-muted-foreground">How will you pay?</h2>
               <Tabs
                 value={method}
                 onValueChange={(v) => setMethod(v as PayMethod)}
@@ -589,7 +593,7 @@ function CheckoutPage() {
                   )}
                   <TabsTrigger value="whatsapp" className="gap-2">
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                    Chat
+                    WhatsApp
                   </TabsTrigger>
                   <TabsTrigger value="interac_etransfer" className="gap-2">
                     <Landmark className="h-4 w-4" aria-hidden="true" />
@@ -603,8 +607,8 @@ function CheckoutPage() {
                     className="mt-5 space-y-3 text-sm text-muted-foreground"
                   >
                     <p>
-                      Pay securely by card. We place your order, then hand you to Stripe&rsquo;s
-                      payment page — your card details never touch this site.
+                      Pay by card. We place your order, then send you to Stripe&rsquo;s secure payment
+                      page. Your card details never touch this site.
                     </p>
                     {totals && totals.balance_cents > 0 && (
                       <p>
@@ -617,16 +621,16 @@ function CheckoutPage() {
                 )}
 
                 <TabsContent value="whatsapp" className="mt-5 text-sm text-muted-foreground">
-                  We place the order and open WhatsApp with an itemised receipt already written out,
-                  so Wendy can confirm your date and send payment details.
+                  We place the order and open WhatsApp with your order written out. Wendy confirms
+                  your date and sends payment details.
                 </TabsContent>
 
                 <TabsContent value="interac_etransfer" className="mt-5 space-y-4">
                   <p className="text-sm text-muted-foreground">
                     Pay by Interac e-Transfer to a Canadian bank account in CAD. After you submit,
-                    you get a payout email, the exact amount, and a reference code. Put the
-                    reference code in the message field of your e-Transfer, then click "I have sent
-                    the e-Transfer". Your order is confirmed only after the payment is matched.
+                    we show the e-Transfer email, exact amount and reference code. Put the reference
+                    code in the message field, then upload your receipt. Your order is confirmed
+                    only after we match the payment.
                   </p>
                 </TabsContent>
               </Tabs>
@@ -642,20 +646,19 @@ function CheckoutPage() {
                 className="mt-1 h-4 w-4 shrink-0 accent-primary"
               />
               <div>
-                <Label htmlFor="policies-accepted">I accept the ordering policies.</Label>
+                <Label htmlFor="policies-accepted">I agree to the order policy.</Label>
                 <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                  Custom cakes require at least two weeks&rsquo; notice. All products use the 70%
-                  deposit policy, with delivery collected in full. or full payment at checkout. Paid
-                  options are included in the total; any remaining balance is due before pickup or
-                  delivery. Delivery is $30 in Etobicoke or $35 across the GTA zones. Changes and
-                  cancellations follow the visible terms below. Payments are non-refundable once
-                  confirmed. Read the full{" "}
+                  Payment confirms your booking. Without payment, the cake is not made. You can pay
+                  70% now or pay in full at checkout. Delivery is charged in full. The remaining 30%
+                  is due before pickup or delivery. Custom cakes need at least two weeks&rsquo;
+                  notice; some designs need more. No refund after payment is confirmed. Read the
+                  full{" "}
                   <Link
                     to="/policies"
                     target="_blank"
                     className="font-semibold text-foreground underline decoration-gold underline-offset-4"
                   >
-                    payment, pickup, delivery and allergen policies
+                    order policy
                   </Link>
                   .
                 </p>
@@ -688,7 +691,7 @@ function CheckoutPage() {
                       <span>
                         {item.quantity} × {item.name}
                       </span>
-                      <span className="shrink-0 text-muted-foreground">Updating...</span>
+                      <span className="shrink-0 text-muted-foreground">Working out the price...</span>
                     </li>
                   ))}
               </ul>
@@ -732,7 +735,7 @@ function CheckoutPage() {
                 )}
               </div>
               {quoting && (
-                <p className="mt-3 text-xs text-muted-foreground">Working out your total…</p>
+                <p className="mt-3 text-xs text-muted-foreground">Working out your price…</p>
               )}
               {quote && !quote.ok && (
                 <p className="mt-3 text-xs text-destructive">{quote.message}</p>
@@ -750,18 +753,18 @@ function CheckoutPage() {
               >
                 {busy
                   ? method === "card"
-                    ? "Opening secure payment…"
+                    ? "Opening payment page…"
                     : "Placing your order…"
                   : method === "card"
-                    ? `Pay ${totals ? formatMoney(totals.due_now_cents) : "by card"} securely`
+                    ? `Pay ${totals ? formatMoney(totals.due_now_cents) : "by card"} by card`
                     : method === "whatsapp"
-                      ? "Place order & chat"
-                      : "Submit order & continue to payment"}
+                      ? "Place order and open WhatsApp"
+                      : "Place order and get payment details"}
               </button>
               <p className="mt-3 text-xs text-muted-foreground">
                 {method === "card"
-                  ? "Card orders are marked paid automatically once Stripe confirms the charge."
-                  : "Orders stay unpaid until Wendy verifies the payment. Any remaining balance must be paid before pickup or delivery."}
+                  ? "Payment confirms your booking. Card orders are marked paid once Stripe confirms the card payment."
+                  : "Payment confirms your booking. E-Transfer and WhatsApp orders remain unpaid until Wendy verifies the payment. Any remaining balance is due before pickup or delivery."}
               </p>
             </div>
           </aside>

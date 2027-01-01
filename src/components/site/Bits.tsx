@@ -53,7 +53,8 @@ export function PageHeader({
 
 export function publicProductLeadTime(leadTime: string): string {
   const label = leadTime.trim();
-  return label.toLowerCase() === "2 weeks" ? "" : label;
+  if (!label) return "";
+  return /notice/i.test(label) ? label : `${label} notice`;
 }
 
 export function ProductCard({ product }: { product: ShopProduct }) {
@@ -75,7 +76,7 @@ export function ProductCard({ product }: { product: ShopProduct }) {
           }
           alt={
             isCustomCakeProduct(product.id)
-              ? "Example of a custom celebration cake by Wendy’s Bakehouse"
+              ? "Custom buttercream cake made by Wendy's Bakehouse"
               : product.name
           }
           background="white"
@@ -118,10 +119,11 @@ export function CtaBand() {
     <section className="bg-primary text-primary-foreground">
       <div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-5 py-14 md:flex-row md:items-center md:justify-between">
         <div>
-          <h2 className="text-3xl md:text-4xl">Tell me what you&rsquo;re celebrating.</h2>
-          <p className="mt-3 max-w-[52ch] text-primary-foreground/80">
-            Every price is written down, your total is worked out at checkout, and pickup is in
-            Etobicoke. No guessing at prices.
+          <h2 className="text-3xl md:text-4xl">Something different?</h2>
+          <p className="mt-3 max-w-[54ch] text-primary-foreground/80">
+            Fondant, custom design, tiers or a wedding cake: send us your photo or idea and we will
+            price it. Pickup is near Kipling and Eglinton West in Etobicoke, or delivery to covered
+            GTA areas.
           </p>
         </div>
         <div className="flex shrink-0 flex-wrap gap-3">
@@ -129,7 +131,7 @@ export function CtaBand() {
             to="/menu"
             className="rounded-sm bg-background px-5 py-3 text-sm font-semibold text-foreground"
           >
-            Start an order
+            Order a cake
           </Link>
           <a
             href={contact.whatsapp}
@@ -138,7 +140,7 @@ export function CtaBand() {
             className="inline-flex items-center gap-2 rounded-sm border border-primary-foreground/40 px-5 py-3 text-sm font-semibold"
           >
             <MessageCircle className="h-4 w-4" aria-hidden="true" />
-            Chat with Wendy
+            Ask Wendy on WhatsApp
           </a>
         </div>
       </div>

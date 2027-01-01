@@ -76,7 +76,7 @@ export async function priceOrderBasket(data: OrderCoreInput): Promise<PricedCart
     throw new Error(
       error instanceof PricingError
         ? error.message
-        : "We could not price your basket. Please try again.",
+        : "We could not price your order. Please try again.",
     );
   }
 

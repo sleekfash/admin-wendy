@@ -6,10 +6,12 @@ import {
   Facebook,
   Instagram,
   Landmark,
+  Mail,
   MapPin,
   MessageCircle,
   Music2,
   Phone,
+  ShieldCheck,
 } from "lucide-react";
 import { BUSINESS, FAQS } from "@/data/catalog";
 import { CtaBand, PageHeader, Section } from "@/components/site/Bits";
@@ -20,9 +22,9 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
-const TITLE = "Ordering & Pickup Policies - Wendy's Bakehouse";
+const TITLE = "Order policy — Wendy's Bakehouse, Etobicoke";
 const DESC =
-  "Payment, pickup, delivery and allergen policies for Wendy's Bakehouse in Etobicoke, plus contact details and frequently asked questions.";
+  "Read the order policy for Wendy's Bakehouse in Etobicoke: payment, pickup, delivery, changes and allergies.";
 
 export const Route = createFileRoute("/policies")({
   head: () => ({
@@ -50,9 +52,9 @@ function PoliciesPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Policies"
-        title="Clear terms before your order goes into the oven."
-        lead="How deposits, balances, pickup, delivery and food-safety questions are handled at Wendy's Bakehouse."
+        eyebrow="Order policy"
+        title="Read the order policy."
+        lead="Payment confirms your booking. Here is how payment, pickup, delivery, changes and allergies work at Wendy's Bakehouse."
       />
 
       <Section>
@@ -64,28 +66,29 @@ function PoliciesPage() {
                 <div>
                   <h2 className="text-3xl">Payment and booking</h2>
                   <ul className="mt-5 space-y-3 text-sm leading-relaxed text-muted-foreground">
+                    <li>Payment confirms your booking. Without payment, the cake is not made.</li>
                     <li>
-                      The minimum custom-cake order is $130 for buttercream and $280 for fondant.
+                      You can pay 70% now or pay in full at checkout. Delivery is charged in full.
+                      The remaining 30% of product costs is due before pickup or delivery.
+                    </li>
+                    <li>The minimum custom-cake order is $130 for buttercream and $280 for fondant.</li>
+                    <li>
+                      Custom cakes need at least two weeks&rsquo; notice. Some designs need more
+                      notice, and it shows on the cake.
                     </li>
                     <li>
-                      Custom cakes require at least two weeks&rsquo; notice.
-                    </li>
-                    <li>
-                      Customers pay exactly 70% of the full merchandise subtotal at checkout, with no minimum, or may choose to pay in full. Delivery is collected in full at checkout. The remaining 30% of merchandise costs is due before pickup or delivery.
-                    </li>
-                    <li>
-                      A date is held only after the required payment is confirmed. Submitting an
-                      order without payment does not reserve a slot.
-                    </li>
-                    <li>
-                      A bank-transfer payment link is valid for three hours after it is issued.
-                      Save the private link so you can return to the bank details and receipt-upload
-                      page. If it expires before your receipt is submitted, contact Wendy to request
-                      a fresh three-hour link. Do not place the order again.
+                      Pay by card, or by Interac e-Transfer. The payment page shows the exact
+                      e-Transfer email, amount and reference code.
                     </li>
                     <li>
                       Card payments are confirmed automatically. Bank transfers and WhatsApp orders
                       remain unpaid until Wendy verifies the payment.
+                    </li>
+                    <li>
+                      A bank-transfer payment link is valid for three hours. Save the private link so
+                      you can return to the bank details and receipt upload page. If it expires
+                      before you send your receipt, message us on WhatsApp for a fresh link. Do not
+                      place the order again.
                     </li>
                   </ul>
                 </div>
@@ -98,14 +101,14 @@ function PoliciesPage() {
                 <div>
                   <h2 className="text-3xl">Changes and cancellations</h2>
                   <ul className="mt-5 space-y-3 text-sm leading-relaxed text-muted-foreground">
-                    <li>Payments are non-refundable once confirmed.</li>
+                    <li>No refund after payment is confirmed.</li>
                     <li>
-                      Size, design, flavour and add-on changes need at least one week&rsquo;s notice
-                      before the event date.
+                      To change size, design, flavour or extras, tell us at least one week before
+                      your date.
                     </li>
                     <li>
-                      Pickup or delivery time changes need at least 12 hours&rsquo; notice and
-                      remain subject to availability.
+                      To change pickup or delivery time, tell us at least 12 hours before and we will
+                      check availability.
                     </li>
                   </ul>
                 </div>
@@ -119,14 +122,38 @@ function PoliciesPage() {
                   <h2 className="text-3xl">Pickup and delivery</h2>
                   <ul className="mt-5 space-y-3 text-sm leading-relaxed text-muted-foreground">
                     <li>
-                      Pickup is in Etobicoke, Toronto. The exact address and pickup window are
-                      shared after the order is confirmed.
+                      Pickup is near Kipling and Eglinton West in Etobicoke. You get the full address
+                      after payment.
                     </li>
                     <li>
-                      Delivery is priced by one-way driving distance from Etobicoke; each fee covers the full round trip: up to 15 km $25, 16–20 km $30, 21–25 km $35, 26–30 km $40, 31–35 km $45, 36–40 km $55, 41–45 km $60, and 46–50 km $65. Please contact Wendy for destinations over 50 km.
+                      Pickup is a set appointment with a 30-minute grace period. After that, a $15
+                      late fee is charged for every 30 minutes or part of it, paid at pickup.
                     </li>
                     <li>
-                      Enter the destination postal code at checkout to calculate the one-way distance. Addresses beyond 50 km require a manual delivery quote.
+                      For delivery, we wait 10 minutes. Redelivery costs the same as the first
+                      delivery.
+                    </li>
+                    <li>
+                      We work out the delivery fee from the driving distance. Further than 50 km? Ask
+                      us on WhatsApp.
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </section>
+
+            <section className="border-t border-border pt-10">
+              <div className="flex items-start gap-3">
+                <ShieldCheck className="mt-1 h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
+                <div>
+                  <h2 className="text-3xl">Cake care and allergies</h2>
+                  <ul className="mt-5 space-y-3 text-sm leading-relaxed text-muted-foreground">
+                    <li>Keep your cake refrigerated. It keeps for 5 days.</li>
+                    <li>Our kitchen handles wheat, dairy, eggs and nuts.</li>
+                    <li>
+                      Cake photos are for reference. Every cake is handmade, so colours, toppers and
+                      decorations may differ from the picture. The same applies to designs you send
+                      us.
                     </li>
                   </ul>
                 </div>
@@ -148,9 +175,10 @@ function PoliciesPage() {
 
           <aside className="md:col-span-5">
             <div className="rounded-[1.5rem] border border-border bg-secondary p-6 md:sticky md:top-28">
-              <h2 className="text-3xl">Contact Wendy</h2>
+              <h2 className="text-3xl">Talk to us</h2>
               <p className="mt-3 text-sm text-muted-foreground">
-                Questions about a date or an existing order are usually answered within 24 hours.
+                Questions about a date or an existing order? Send us a message. We usually reply
+                within 24 hours.
               </p>
               <div className="mt-6 grid gap-3">
                 <a
@@ -167,7 +195,14 @@ function PoliciesPage() {
                   className="flex items-center gap-3 rounded-sm border border-border bg-card p-4 text-sm font-semibold"
                 >
                   <MessageCircle className="h-4 w-4 text-gold" aria-hidden="true" />
-                  Chat with Wendy
+                  Message us on WhatsApp
+                </a>
+                <a
+                  href={`mailto:${BUSINESS.email}`}
+                  className="flex items-center gap-3 rounded-sm border border-border bg-card p-4 text-sm font-semibold"
+                >
+                  <Mail className="h-4 w-4 text-gold" aria-hidden="true" />
+                  {BUSINESS.email}
                 </a>
               </div>
 
@@ -196,7 +231,7 @@ function PoliciesPage() {
                 search={{}}
                 className="mt-7 block rounded-sm bg-primary px-5 py-3 text-center text-sm font-semibold text-primary-foreground"
               >
-                Start an order
+                Order a cake
               </Link>
             </div>
           </aside>
