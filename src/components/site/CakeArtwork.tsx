@@ -21,9 +21,9 @@ const GALLERY_ALTS = CAKE_DESIGNS.map((design) => design.name);
  * configurable custom celebration cake.
  */
 export function CustomCakeTile({
-  label = "Build your own",
+  label = "Build your cake",
   icon: Icon = Cake,
-  description = "Choose your size, layers and design details",
+  description = "Choose the width, then the layers",
   className = "",
   ratio = "aspect-square",
 }: {
@@ -76,7 +76,7 @@ export function CustomCakeMontage({
   return (
     <div
       role="img"
-      aria-label="Three custom celebration cake designs"
+      aria-label="Three custom buttercream cake designs"
       className={cn("relative w-full overflow-hidden rounded-[1.15rem]", ratio, className)}
     >
       <img
@@ -114,7 +114,7 @@ export function CakeGallery({
 }) {
   const photos =
     images === undefined
-      ? GALLERY_URLS.map((src, i) => ({ src, alt: GALLERY_ALTS[i] ?? "Custom celebration cake" }))
+      ? GALLERY_URLS.map((src, i) => ({ src, alt: GALLERY_ALTS[i] ?? "Custom buttercream cake" }))
       : images.filter(
           (image, index, all) =>
             image.src && all.findIndex((other) => other.src === image.src) === index,
@@ -122,7 +122,7 @@ export function CakeGallery({
   return (
     <div className={cn("relative", className)}>
       <span className="absolute left-3 top-3 z-10 rounded-sm bg-cocoa px-3 py-1.5 text-xs font-semibold text-cocoa-foreground">
-        Build your own
+        Build your cake
       </span>
       <Carousel className="w-full" opts={{ loop: true }}>
         <CarouselContent>
@@ -144,8 +144,8 @@ export function CakeGallery({
         <CarouselNext className="right-3" />
       </Carousel>
       <p className="mt-3 text-xs text-muted-foreground">
-        Past celebration cakes as examples - every cake is built to order, so yours will be its own
-        design.
+        Cake photos are for reference. Every cake is handmade, so colours, toppers and decorations
+        may differ from the picture.
       </p>
     </div>
   );

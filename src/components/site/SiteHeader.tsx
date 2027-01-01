@@ -7,10 +7,10 @@ import { CartDrawer } from "@/components/site/CartDrawer";
 
 const NAV = [
   { to: "/", label: "Home" },
-  { to: "/menu", label: "Cake Designs", category: undefined },
-  { to: "/build-your-cake", label: "Build Your Cake" },
+  { to: "/menu", label: "Pick your cake", category: undefined },
+  { to: "/build-your-cake", label: "Build your cake" },
   { to: "/pricing", label: "Pricing" },
-  { to: "/about", label: "Our story" },
+  { to: "/about", label: "Meet Ola" },
 ] as const;
 
 export function SiteHeader() {
@@ -153,7 +153,7 @@ export function SiteHeader() {
               className="inline-flex items-center justify-center gap-2 rounded-lg border border-border px-4 py-3 text-sm font-semibold"
             >
               <MessageCircle className="h-4 w-4" aria-hidden="true" />
-              Chat with Wendy
+              Ask Wendy on WhatsApp
             </a>
           </div>
         </div>

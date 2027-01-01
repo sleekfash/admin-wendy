@@ -26,12 +26,14 @@ export function bookingMonth(date = new Date()): string {
 
 export const BUSINESS = {
   name: "Wendy's Bakehouse",
-  descriptor: "Custom Cakes in Toronto & Etobicoke",
-  tagline: "Made-to-order celebration cakes in Toronto.",
+  descriptor: "Custom cakes · Etobicoke, Toronto",
+  tagline: "Custom buttercream cakes, made to order in Etobicoke.",
   phoneDisplay: "647-620-2518",
   phoneE164: "16476202518",
   whatsapp: "https://wa.me/16476202518",
-  pickup: "Etobicoke, Toronto - exact address shared once your date is confirmed",
+  email: "wendysbakehouse.orders@gmail.com",
+  pickup:
+    "Pickup near Kipling and Eglinton West in Etobicoke. You get the full address after payment.",
   get bookingMonth() {
     return bookingMonth();
   },
@@ -44,30 +46,30 @@ export const BUSINESS = {
 export const FAQS = [
   {
     q: "How much notice do you need?",
-    a: "Please allow two weeks for a custom cake and at least three days for cupcakes. A rush custom cake under 48 hours may be available when the rush add-on is selected; the date is not held until Wendy confirms it.",
+    a: "Custom cakes need at least two weeks' notice. Cupcakes need at least three days. Some designs need more notice, and it shows on the cake. Snack boxes need at least 4 days of notice. A rush custom cake under 48 hours may be available when the rush add-on is selected; your date is not held until Wendy confirms it.",
   },
   {
-    q: "Where do I collect my order?",
-    a: "Pickup is in Etobicoke, Toronto. The exact address is sent once your date and payment are confirmed.",
+    q: "Where do I pick up my order?",
+    a: "Pickup is near Kipling and Eglinton West in Etobicoke. You get the full address after payment.",
   },
   {
     q: "Do you deliver?",
-    a: "Yes. Delivery is $30 in Etobicoke and $35 across the configured Greater Toronto Area postal zones. Enter your postal code at checkout to confirm that your address is covered before you pay.",
+    a: "Yes. We deliver to covered GTA areas. We work out the fee from the driving distance. Further than 50 km? Ask us on WhatsApp.",
   },
   {
     q: "How do I pay and hold my date?",
-    a: "All products require a 70% deposit, with no minimum, or may be paid in full. Delivery is collected in full; the remaining 30% of product costs is due before pickup or delivery. A booking is held only after the payment is confirmed.",
+    a: "Payment confirms your booking. You can pay 70% now or pay in full at checkout. Delivery is charged in full. The remaining 30% of product costs is due before pickup or delivery.",
   },
   {
     q: "How are custom cake prices worked out?",
-    a: "Choose the exact size and layer count, then add each design extra you want. The starting prices are $70 for 6-inch one-layer and rise through the published matrix. The complete itemised total is shown before checkout.",
+    a: "Choose the width, then the layers. You see the price before you pay. There are no other fees except delivery. For a size or design not shown, ask us on WhatsApp.",
   },
   {
     q: "Do you make fondant figures or sculpted models?",
-    a: "No. Fondant covering, letters and small flat details are available, but sculpted figures and models are not offered.",
+    a: "Fondant covering is available as a priced extra. We do not make sculpted fondant figures or models. For a fully custom fondant design, ask us on WhatsApp.",
   },
   {
     q: "What should I know about allergies?",
-    a: "Everything is baked in one bakery that handles wheat, dairy, egg and nuts, so cross-contact cannot be ruled out. Add allergy details at checkout and Wendy will confirm whether the order can be made safely.",
+    a: "Our kitchen handles wheat, dairy, eggs and nuts. Tell us about allergies when you order, and we will confirm if we can make your cake safely.",
   },
 ] as const;

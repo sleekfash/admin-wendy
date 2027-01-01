@@ -102,7 +102,7 @@ export function priceLabel(p: {
   options?: ProductOptionGroup[];
 }): string {
   if (p.starting_price_cents === null) return "Currently unavailable";
-  if (p.id && (isCustomCakeProduct(p.id) || isCakeDesignProduct(p.id, p.category_id))) return "Select size and layers to see price";
+  if (p.id && (isCustomCakeProduct(p.id) || isCakeDesignProduct(p.id, p.category_id))) return "Choose size and layers to see the price";
   if (p.price_cents == null) return "Ask for a price";
   const hasUpgrades = (p.options ?? []).some((g) => g.choices.some((c) => c.price_delta_cents > 0));
   return `${hasUpgrades ? "From " : ""}${formatMoney(p.starting_price_cents ?? p.price_cents)}`;
@@ -165,7 +165,7 @@ export async function fetchCatalog(): Promise<{
       name: p.name,
       category_id: p.category_id,
       short: isCustomCakeProduct(p.id)
-        ? "Custom celebration cakes, with every size and design detail priced upfront."
+        ? "Build your own buttercream cake. Choose size and layers, then add colours and design details."
         : p.short,
       description: p.description,
       pricing_mode: p.pricing_mode as PricingMode,
@@ -176,7 +176,7 @@ export async function fetchCatalog(): Promise<{
       deposit_cents: p.deposit_cents,
       deposit_percent: p.deposit_percent,
       price_note: isCustomCakeProduct(p.id)
-        ? "Prices start with your chosen size and layers; finishes and decorations are extra."
+        ? "Prices are shown before you pay. Fondant covering and extras are priced separately."
         : p.price_note,
       price_band: p.price_band,
       lead_time: p.lead_time,

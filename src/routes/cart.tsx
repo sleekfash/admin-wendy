@@ -6,9 +6,9 @@ import { formatMoney, imageSrc } from "@/lib/shop";
 import { CustomCakeMark } from "@/components/site/CakeArtwork";
 import { isCustomCakeCartItem } from "@/lib/custom-cake-contract";
 
-const TITLE = "Your basket — Wendy's Bakehouse, Cakes in Toronto";
+const TITLE = "Your order — Wendy's Bakehouse, Etobicoke";
 const DESC =
-  "Review your cakes and cupcakes before checkout. Pickup in Etobicoke, Toronto.";
+  "Review your cakes before checkout. Pickup near Kipling and Eglinton West in Etobicoke.";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -31,21 +31,21 @@ function CartPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Basket"
-        title="Everything you've picked so far."
-        lead="All products require a 70% deposit at checkout. Delivery is collected in full, with the remaining 30% of product costs due before pickup or delivery."
+        eyebrow="Your order"
+        title="Your order."
+        lead="Payment confirms your booking. You can pay 70% now or pay in full at checkout. Delivery is charged in full. The remaining 30% of product costs is due before pickup or delivery."
       />
 
       <Section>
         {items.length === 0 ? (
           <div className="rounded-[1.5rem] border border-border bg-card p-10 text-center">
-            <p className="font-display text-2xl">Your basket is empty.</p>
+            <p className="font-display text-2xl">Your order is empty.</p>
             <Link
               to="/menu"
               search={{}}
               className="mt-6 inline-block rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
             >
-              Browse the menu
+              Pick your cake
             </Link>
           </div>
         ) : (
@@ -129,8 +129,7 @@ function CartPage() {
                       </p>
                       {line && (
                         <p className="mt-1 text-xs text-muted-foreground">
-                          "70% deposit: "
-                          {formatMoney(line.line_due_now_cents)} due now
+                          {formatMoney(line.line_due_now_cents)} due now (70% deposit)
                         </p>
                       )}
                     </div>
@@ -158,7 +157,7 @@ function CartPage() {
                   )}
                 </dl>
                 {isPricing && (
-                  <p className="mt-3 text-xs text-muted-foreground">Updating total...</p>
+                  <p className="mt-3 text-xs text-muted-foreground">Working out your total...</p>
                 )}
                 {pricingError && <p className="mt-3 text-xs text-destructive">{pricingError}</p>}
                 {quote ? (
@@ -170,7 +169,7 @@ function CartPage() {
                   </Link>
                 ) : (
                   <span className="mt-6 block rounded-sm bg-primary px-5 py-3 text-center text-sm font-semibold text-primary-foreground opacity-60">
-                    Confirming total
+                    Working out your total...
                   </span>
                 )}
                 <Link
@@ -178,7 +177,7 @@ function CartPage() {
                   search={{}}
                   className="mt-3 block text-center text-sm text-muted-foreground hover:text-primary"
                 >
-                  Keep browsing
+                  See more cakes
                 </Link>
               </div>
             </aside>

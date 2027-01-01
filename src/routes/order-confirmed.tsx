@@ -6,8 +6,8 @@ import { PageHeader, Section } from "@/components/site/Bits";
 import { getOrderPaymentState } from "@/lib/orders.functions";
 import { formatMoney } from "@/lib/shop";
 
-const TITLE = "Payment received — Wendy's Bakehouse";
-const DESC = "Your card payment is confirmed and your order is in the book.";
+const TITLE = "Order payment — Wendy's Bakehouse";
+const DESC = "Payment confirms your booking. Here is the status of your payment and pickup.";
 
 export const Route = createFileRoute("/order-confirmed")({
   validateSearch: z.object({ ref: z.string().trim().max(40).optional() }),
@@ -61,21 +61,21 @@ function OrderConfirmedPage() {
         }
         lead={
           paid
-            ? "Your order is in the book and Wendy has been notified."
+            ? "Payment confirms your booking. Your order is with us and Wendy has been notified."
             : partiallyPaid
               ? "Your deposit is confirmed. The remaining balance is due before pickup or delivery."
             : failed
-              ? "Stripe could not complete the charge and nothing was taken. You can try again at checkout."
+              ? "Card payment did not go through and nothing was taken. You can try again at checkout."
               : refunded
-                ? "Your payment was returned. If that looks wrong, message Wendy on WhatsApp."
-                : "This page updates itself as soon as your bank confirms the charge."
+                ? "Your payment was returned. If that looks wrong, message us on WhatsApp."
+                : "This page updates itself as soon as your bank confirms the payment."
         }
       />
       <Section>
         <div className="max-w-[70ch] space-y-6">
           {(paid || partiallyPaid) && data.found && (
             <div className="border-t border-border pt-5">
-              <h2 className="font-display text-xl">Paid to date {formatMoney(data.amount_paid_cents)}</h2>
+              <h2 className="font-display text-xl">Paid so far {formatMoney(data.amount_paid_cents)}</h2>
               {data.balance_cents > 0 ? (
                 <p className="mt-2 text-sm text-muted-foreground">
                   The remaining {formatMoney(data.balance_cents)} is
@@ -83,7 +83,7 @@ function OrderConfirmedPage() {
                 </p>
               ) : (
                 <p className="mt-2 text-sm text-muted-foreground">
-                  Your order is paid in full — nothing more to send.
+                  Your order is paid in full. Nothing more to pay.
                 </p>
               )}
             </div>
@@ -91,8 +91,8 @@ function OrderConfirmedPage() {
 
           {waiting && (
             <p className="text-sm text-muted-foreground">
-              Hang on a moment. You can safely leave this page — your payment is recorded either
-              way, and Wendy will be in touch about your date.
+              Please wait a moment. You can leave this page — your payment is recorded either way,
+              and we will be in touch about your date.
             </p>
           )}
 
@@ -104,15 +104,15 @@ function OrderConfirmedPage() {
 
           {data && !data.found && (
             <p className="text-sm text-muted-foreground">
-              We could not find that order reference. If you were charged, message Wendy on WhatsApp
-              with your reference and it will be sorted straight away.
+              We could not find that order reference. If you were charged, message us on WhatsApp
+              with your reference and we will sort it out.
             </p>
           )}
 
           <div className="border-t border-border pt-5">
-            <h2 className="font-display text-xl">Collection in Etobicoke</h2>
+            <h2 className="font-display text-xl">Pickup near Kipling and Eglinton West</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              The pickup address is released once your order is confirmed.
+              You get the full address after payment.
             </p>
           </div>
         </div>
@@ -123,13 +123,13 @@ function OrderConfirmedPage() {
             search={{}}
             className="rounded-sm bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground"
           >
-            Back to cakes &amp; treats
+            See more cakes
           </Link>
           <Link
             to="/policies"
             className="rounded-sm border border-input px-5 py-3 text-sm font-semibold"
           >
-            Policies &amp; contact
+            Read the order policy
           </Link>
         </div>
       </Section>

@@ -19,14 +19,11 @@ export const Route = createFileRoute("/pay-order")({
     meta: [{ title: "Pay for your order — Wendy's Bakehouse" }, { name: "robots", content: "noindex" }],
   }),
   component: PayOrderPage,
-  errorComponent: ({ error }) => (
+  errorComponent: () => (
     <Section>
       <p className="text-destructive">
-        That payment link looks invalid. Please open the payment link from your order
-        confirmation email to continue.
-      </p>
-      <p className="text-sm text-muted-foreground">
-        {error instanceof Error ? error.message : null}
+        That payment link is not valid. Open the payment link from your order confirmation to
+        continue.
       </p>
       <Link to="/order-confirmed" className="text-primary underline">
         Back to order confirmation
@@ -85,7 +82,7 @@ function PayOrderPage() {
     if (!access) return;
     try {
       await markSent({ data: { reference, access } });
-      toast.success("Thanks — we’ll verify your payment shortly.");
+      toast.success("Thank you. We will check your payment shortly.");
       void query.refetch();
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Could not update.");
@@ -168,7 +165,8 @@ function PayOrderPage() {
     return (
       <Section>
         <p className="text-destructive">
-          {query.error instanceof Error ? query.error.message : "Could not load payment."}
+          We could not open this payment link. Open the payment link from your order confirmation,
+          or message us on WhatsApp for a new link.
         </p>
       </Section>
     );
@@ -184,7 +182,7 @@ function PayOrderPage() {
       <PageHeader
         eyebrow={`Order ${reference}`}
         title={isInterac ? "Pay by Interac e-Transfer" : "Pay by bank transfer"}
-        lead="Send the payment, then confirm below so we can match it to your order."
+        lead="Send the payment, then tell us below so we can match it to your order."
       />
       <Section>
         <Card className="mb-6 max-w-xl space-y-3 p-6">
@@ -212,15 +210,15 @@ function PayOrderPage() {
         )}
 
         {paid && (
-          <p className="text-emerald-700">Payment received. Thank you!</p>
+          <p className="text-emerald-700">Payment received. Thank you.</p>
         )}
 
         {!cancelled && !paid && (
           <>
             {expired && (
               <p className="text-destructive">
-                This payment link has expired. Contact Wendy with your order reference to request a
-                new payment link.
+                This payment link has expired. Message us on WhatsApp with your order reference for a
+                new link.
               </p>
             )}
 
@@ -228,8 +226,8 @@ function PayOrderPage() {
               <Card className="max-w-xl space-y-4 p-6">
                 <h2 className="font-display text-xl">Interac e-Transfer details</h2>
                 <p className="text-sm text-muted-foreground">
-                  Send an e-Transfer for the amount shown, using your order reference as the security
-                  answer / message. We’ll verify and mark it paid.
+                  Send an e-Transfer for the amount shown. Use the reference code as the security
+                  answer or message. We will check it and mark the order paid.
                 </p>
                 <div className="space-y-3">
                   <DetailRow
@@ -260,11 +258,11 @@ function PayOrderPage() {
                 <div className="pt-2">
                   {pendingVerification ? (
                     <p className="text-sm text-muted-foreground">
-                      We’ve recorded that you sent it. We’ll verify and mark it paid.
+                      We recorded that you sent it. We will check it and mark the order paid.
                     </p>
                   ) : (
                     <Button onClick={onMarkSent} disabled={uploading}>
-                      I have sent it
+                      I have sent the e-Transfer
                     </Button>
                   )}
                 </div>

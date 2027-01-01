@@ -142,7 +142,7 @@ function publicPricingDb(): SupabaseClient<AppDatabase> {
 
 /** Prices a set of requested lines against current, authoritative product data. */
 export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]> {
-  if (requests.length === 0) throw new PricingError("Your basket is empty.");
+  if (requests.length === 0) throw new PricingError("Your order is empty.");
   const supabase = publicPricingDb();
 
   const slugs = [...new Set([
@@ -308,7 +308,7 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
       const group = groupByKey.get(selection.group_key);
       if (!group) {
         throw new PricingError(
-          `${product.name} no longer offers that option. Rebuild your basket.`,
+          `${product.name} no longer offers that option. Rebuild your order.`,
         );
       }
       const selectionKey = `${group.key}:${selection.choice_key}`;
@@ -387,7 +387,7 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
         tierCount === 2 ? "tiering-2-tiers" : tierCount === 3 ? "tiering-3-tiers" : null;
       if (tieringFee && expectedTieringFee !== tieringFee.choice_key) {
         throw new PricingError(
-          "The stacking fee no longer matches your cake. Rebuild your basket.",
+          "The stacking fee no longer matches your cake. Rebuild your order.",
         );
       }
       if (expectedTieringFee && !tieringFee) {
@@ -497,7 +497,7 @@ export async function priceLines(requests: LineRequest[]): Promise<PricedLine[]>
       (p) => products?.find((before) => before.id === p.id)?.updated_at !== p.updated_at,
     )
   ) {
-    throw new PricingError("Prices changed while calculating your basket. Please try again.");
+    throw new PricingError("Prices changed while calculating your order. Please try again.");
   }
   return priced;
 }

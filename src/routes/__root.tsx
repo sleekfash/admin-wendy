@@ -83,11 +83,11 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Wendy's Bakehouse — Custom Cakes in Toronto & Etobicoke" },
+      { title: "Wendy's Bakehouse — Custom cakes, Etobicoke, Toronto" },
       {
         name: "description",
         content:
-          "Made-to-order celebration cakes in Toronto. Custom cakes and cupcakes made to order for pickup in Etobicoke.",
+          "Order a custom buttercream cake from Wendy's Bakehouse in Etobicoke. Cakes and cupcakes, made to order.",
       },
       { name: "author", content: "Wendy's Bakehouse" },
       { property: "og:site_name", content: "Wendy's Bakehouse" },

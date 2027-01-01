@@ -1,12 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ShieldCheck } from "lucide-react";
+import { MessageCircle, ShieldCheck } from "lucide-react";
 import { CUSTOM_CAKE_GALLERY } from "@/lib/custom-cake-contract";
 import { imageSrc } from "@/lib/shop";
+import { useShopContact } from "@/lib/use-shop-contact";
 import { CtaBand, Eyebrow, PageHeader, Section } from "@/components/site/Bits";
 
-const TITLE = "Our story — Celebration Cakes in Toronto";
+const TITLE = "Meet Ola — Wendy's Bakehouse, Etobicoke";
 const DESC =
-  "A one-woman Etobicoke bakehouse: Certified Food Handler, made-to-order celebration cakes and cupcakes for pickup.";
+  "Hi, I'm Ola of Wendy's Bakehouse. I bake custom buttercream cakes in Etobicoke. Every tier is real cake, with no Styrofoam.";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -23,52 +24,61 @@ export const Route = createFileRoute("/about")({
 });
 
 function AboutPage() {
+  const contact = useShopContact();
   return (
     <>
       <PageHeader
-        eyebrow="Our story"
-        title="One baker, one bakery, made for your celebration."
-        lead="Wendy's Bakehouse is a made-to-order bakery in Etobicoke. Not a chain, not a shopfront — one Certified Food Handler baking to a date you have circled on a calendar."
+        eyebrow="Meet Ola"
+        title="Hi, I'm Ola of Wendy's Bakehouse."
+        lead="I bake custom buttercream cakes in Etobicoke."
       />
 
       <Section>
         <div className="grid gap-12 md:grid-cols-12">
           <div className="md:col-span-7">
             <p className="text-lg leading-relaxed">
-              Most orders start the same way: someone has a party in ten days and needs a cake that
-              looks like the one in their head. Every cake starts with the occasion, the design and
-              the flavours they want to share.
+              I am a certified food handler, and every tier is real cake, with no Styrofoam. I love
+              bringing your colours, theme and message to life, especially for the little ones.
             </p>
             <p className="mt-5 leading-relaxed text-muted-foreground">
-              This bakehouse focuses on celebration cakes and cupcakes. Everything is
-              baked to order for your pickup slot — nothing is made ahead and frozen.
+              Everything is baked to order for your date — nothing is made ahead and frozen.
             </p>
             <p className="mt-5 leading-relaxed text-muted-foreground">
-              Buttercream is the house finish; fondant covering is available as a clearly priced
-              extra. Sculpted fondant figures and models are not offered. Bookings run by the month
-              so that the number of cakes leaving this bakery stays honest.
+              Fondant cakes are custom orders. Pickup is near Kipling and Eglinton West in
+              Etobicoke, and you get the full address after payment. We also deliver to covered GTA
+              areas.
             </p>
 
             <div className="mt-10 flex items-start gap-4 rounded-lg border border-border bg-secondary p-6">
               <ShieldCheck className="mt-1 h-6 w-6 shrink-0 text-gold" aria-hidden="true" />
               <p className="text-sm">
-                <strong className="block font-display text-lg">Certified Food Handler</strong>
-                Ontario food handler certification covers safe preparation, storage and temperature
-                control. It is why allergen questions get a straight answer rather than a shrug.
+                <strong className="block font-display text-lg">Certified food handler</strong>
+                Our kitchen handles wheat, dairy, eggs and nuts. Tell us about allergies when you
+                order, and we will confirm if we can make your cake safely.
               </p>
             </div>
+
+            <a
+              href={contact.whatsapp}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="mt-8 inline-flex items-center gap-2 rounded-sm border border-input px-5 py-3 text-sm font-semibold"
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden="true" />
+              Ask Wendy on WhatsApp
+            </a>
           </div>
 
           <div className="grid gap-6 md:col-span-5">
             <img
               src={imageSrc({ image_url: CUSTOM_CAKE_GALLERY[2]! })}
-              alt="Custom celebration cake from Wendy’s Bakehouse"
+              alt="Custom buttercream cake made by Wendy's Bakehouse"
               loading="lazy"
               className="w-full rounded-[1.5rem] object-cover"
             />
             <img
               src={imageSrc({ image_url: CUSTOM_CAKE_GALLERY[3]! })}
-              alt="A celebration cake decorated by Wendy’s Bakehouse"
+              alt="Celebration cake made by Ola at Wendy's Bakehouse"
               loading="lazy"
               className="w-full rounded-[1.5rem] object-cover"
             />
@@ -77,14 +87,13 @@ function AboutPage() {
       </Section>
 
       <Section tone="cocoa">
-        <Eyebrow>Cakes for every occasion</Eyebrow>
+        <Eyebrow>What are you celebrating?</Eyebrow>
         <h2 className="mt-4 max-w-3xl text-3xl md:text-4xl">
-          Every celebration deserves a cake made with care.
+          Kids, birthdays, weddings, hearts, cupcakes and every occasion in between.
         </h2>
         <p className="mt-5 max-w-[64ch] text-cocoa-foreground/75">
-          Whether you are ordering a cake for a celebration, a gathering or a gift,
-          tell us the occasion so we can plan the
-          design and timing with you.
+          Tell us the occasion and we will help you choose the cake, colours and message. For
+          fondant or your own design, ask on WhatsApp.
         </p>
       </Section>
 

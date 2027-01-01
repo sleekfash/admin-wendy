@@ -3,10 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Clock, MapPin, ShieldCheck, Sparkles } from "lucide-react";
 import { BUSINESS } from "@/data/catalog";
 import { CatalogNotice } from "@/components/site/CatalogNotice";
-import {
-  CUSTOM_CAKE_COVER_IMAGE,
-  isCustomCakeCategory,
-} from "@/lib/custom-cake-contract";
+import { HeroImageSlider } from "@/components/site/HeroImageSlider";
 import { TestimonialSlider } from "@/components/site/TestimonialSlider";
 import {
   CtaBand,
@@ -15,12 +12,12 @@ import {
   ProductCardSkeleton,
   Section,
 } from "@/components/site/Bits";
-import { SmartImage } from "@/components/site/SmartImage";
-import { catalogQueryOptions, categoryImage, imageSrc } from "@/lib/shop";
+import { catalogQueryOptions } from "@/lib/shop";
+import { useShopContact } from "@/lib/use-shop-contact";
 
-const TITLE = "Wendy's Bakehouse — Custom Cakes in Toronto & Etobicoke";
+const TITLE = "Wendy's Bakehouse — Custom cakes, Etobicoke, Toronto";
 const DESC =
-  "Made-to-order celebration cakes in Toronto. Custom cakes and cupcakes for pickup in Etobicoke.";
+  "Custom buttercream cakes, made to order in Etobicoke. Order a cake or send us your own design.";
 
 export const Route = createFileRoute("/")({
   // A catalogue outage must not replace the original hero with an error page.
@@ -42,136 +39,126 @@ export const Route = createFileRoute("/")({
 const STEPS = [
   {
     n: "01",
-    t: "Tell me the details",
-    d: "Flavour, size, date and the look you want — through the order form or WhatsApp.",
+    t: "Pick a cake",
+    d: "Pick a cake or cupcakes and see the price.",
   },
   {
     n: "02",
-    t: "I confirm your date",
-    d: "You see the price as you order, and I confirm your pickup window.",
+    t: "Choose your date",
+    d: "Choose your date, then pickup near Kipling and Eglinton West or delivery to a covered GTA area.",
   },
   {
     n: "03",
-    t: "Pay to hold the slot",
-    d: "All products require a 70% deposit with no minimum, or may be paid in full. Delivery is collected in full at checkout.",
-  },
-  {
-    n: "04",
-    t: "Collect or arrange delivery",
-    d: "Pickup is in Etobicoke, with fixed delivery rates for covered postal zones.",
+    t: "Pay",
+    d: "Pay by card or Interac e-Transfer, or message us on WhatsApp. Payment confirms your booking. You can pay 70% now or pay in full at checkout.",
   },
 ];
 
 function Index() {
+  const contact = useShopContact();
   const { data, isPending, isError, isFetching, refetch } = useQuery(catalogQueryOptions);
   const products = data?.products ?? [];
-  const categories = data?.categories ?? [];
   const signature = products.slice(0, 4);
 
   return (
     <>
       <section className="relative isolate overflow-hidden bg-[#201619] text-white">
-        <img
-          src="/brand/wendys-floral-hero.webp"
-          alt="Three-tier white wedding cake with pink roses and gold accents"
-          width={1600}
-          height={1200}
-          fetchPriority="high"
-          className="absolute inset-0 -z-20 h-full w-full object-cover object-center brightness-110 md:left-auto md:w-[68%] md:object-[50%_46%]"
-        />
+        <HeroImageSlider />
         <div
           aria-hidden="true"
           className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,transparent_20%,rgba(32,22,25,0.4)_42%,#201619_75%)] md:bg-[linear-gradient(90deg,#201619_19%,#201619_31%,rgba(32,22,25,0.86)_43%,transparent_69%)]"
         />
         <div className="mx-auto flex min-h-[720px] max-w-[1200px] items-end px-5 pb-12 pt-24 md:min-h-[680px] md:items-center md:py-20 xl:min-h-[760px]">
           <div className="w-full md:max-w-[49%] md:pr-8">
-            <p className="eyebrow text-[#ffc4d5]">Now booking {BUSINESS.bookingMonth}</p>
+            <p className="eyebrow text-[#ffc4d5]">
+              Now booking {BUSINESS.bookingMonth} · Custom cakes
+            </p>
             <h1 className="mt-4 text-3xl font-bold leading-[1.12] text-white md:text-[2.625rem]">
-              <span className="text-[#ffc4d5]">Custom celebration cakes</span> in Toronto
+              <span className="text-[#ffc4d5]">Wendy&rsquo;s Bakehouse</span>
             </h1>
             <p className="mt-4 max-w-[48ch] text-sm text-white/90 md:text-base">
-              Bring every celebration detail together in one custom cake, with every size and
-              add-on priced before you order.
+              Custom buttercream cakes, made to order in Etobicoke.
+            </p>
+            <p className="mt-3 max-w-[48ch] text-sm text-white/80 md:text-base">
+              Every tier is real cake, with no Styrofoam. Prices are shown on each cake, and there
+              are no other fees except delivery.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 to="/menu"
                 className="rounded-sm bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
               >
-                Browse cake designs
+                Order a cake
               </Link>
               <Link
                 to="/build-your-cake"
                 className="rounded-sm border border-white/50 bg-black/20 px-6 py-3.5 text-sm font-semibold text-white transition-colors hover:bg-white/15"
               >
-                Build your cake
+                Send us your own design
               </Link>
             </div>
             <ul className="mt-10 grid gap-4 border-t border-white/25 pt-6 text-sm text-white/85 sm:grid-cols-3">
               <li className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-[#ffc4d5]" aria-hidden="true" /> Certified Food
-                Handler
+                <ShieldCheck className="h-4 w-4 text-[#ffc4d5]" aria-hidden="true" /> Certified food
+                handler
+              </li>
+              <li className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-[#ffc4d5]" aria-hidden="true" /> Real cake in every
+                tier
               </li>
               <li className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-[#ffc4d5]" aria-hidden="true" /> Pickup in Etobicoke
-              </li>
-              <li className="flex items-center gap-2">
-                <Sparkles className="h-4 w-4 text-[#ffc4d5]" aria-hidden="true" /> Baked to order
               </li>
             </ul>
           </div>
         </div>
       </section>
 
-      <Section>
-        <Eyebrow>Explore by collection</Eyebrow>
-        <h2 className="mt-4 text-3xl md:text-4xl">Celebration cakes and cupcakes.</h2>
-        {(isError || (!isPending && categories.length === 0)) && (
+      <Section tone="sand">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <Eyebrow>Pick your cake</Eyebrow>
+            <h2 className="mt-4 text-3xl md:text-4xl">Pick your cake.</h2>
+          </div>
+          <Link to="/menu" className="border-b-2 border-gold pb-1 text-sm font-semibold">
+            See more cakes
+          </Link>
+        </div>
+        <p className="mt-5 max-w-[65ch] text-sm text-muted-foreground">
+          All cakes are buttercream. For fondant or your own design,{" "}
+          <a
+            href={contact.whatsapp}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="font-semibold text-foreground underline decoration-gold underline-offset-4"
+          >
+            ask on WhatsApp
+          </a>
+          . Tap the cake you like.
+        </p>
+        {(isError || (!isPending && products.length === 0)) && (
           <CatalogNotice
             retry={() => void refetch()}
             busy={isFetching}
-            cached={categories.length > 0}
+            cached={products.length > 0}
             empty={!isError}
           />
         )}
-        <div className="mt-10 grid gap-6 sm:grid-cols-2" aria-busy={isPending}>
-          {isPending && Array.from({ length: 2 }).map((_, i) => <ProductCardSkeleton key={i} />)}
-          {categories.map((c) => (
-            <Link
-              key={c.id}
-              to="/menu"
-              search={{ category: c.slug }}
-              className="group overflow-hidden rounded-[1.5rem] border border-border bg-card p-2"
-            >
-              <SmartImage
-                src={
-                  isCustomCakeCategory(c.id) || c.slug === "celebration-cakes"
-                    ? imageSrc(c) || CUSTOM_CAKE_COVER_IMAGE
-                    : categoryImage(c, products)
-                }
-                alt={
-                  isCustomCakeCategory(c.id) || c.slug === "celebration-cakes"
-                    ? "Custom ivory cake with pink flowers and gold details"
-                    : c.name
-                }
-                ratio="aspect-[4/3]"
-                fit="contain"
-                background="white"
-                className="transition-transform duration-300 group-hover:scale-[1.03]"
-              />
-              <div className="p-5">
-                <h3 className="font-display text-xl group-hover:text-primary">{c.name}</h3>
-                <p className="mt-2 text-sm text-muted-foreground">{c.blurb}</p>
-              </div>
-            </Link>
-          ))}
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4" aria-busy={isPending}>
+          {isPending
+            ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)
+            : signature.map((p) => <ProductCard key={p.slug} product={p} />)}
         </div>
+        <p className="mt-10 max-w-[70ch] text-sm text-muted-foreground">
+          There are no other fees except delivery. Photos are for reference, so your cake may differ
+          a little. Some designs need more notice, and it shows on the cake.
+        </p>
       </Section>
 
       <Section>
-        <Eyebrow>How ordering works</Eyebrow>
-        <h2 className="mt-4 text-3xl md:text-4xl">Four steps, one conversation.</h2>
-        <ol className="mt-10 grid gap-8 md:grid-cols-4">
+        <Eyebrow>How to order</Eyebrow>
+        <h2 className="mt-4 text-3xl md:text-4xl">Pick a cake. Choose a date. Pay.</h2>
+        <ol className="mt-10 grid gap-8 md:grid-cols-3">
           {STEPS.map((s) => (
             <li key={s.n} className="border-t-2 border-gold/50 pt-5">
               <span className="font-display text-3xl text-gold">{s.n}</span>
@@ -185,11 +172,10 @@ function Index() {
       <Section>
         <div className="grid items-center gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
-            <Eyebrow>Real feedback, real love</Eyebrow>
+            <Eyebrow>Real feedback</Eyebrow>
             <h2 className="mt-4 text-3xl md:text-4xl">What customers say.</h2>
             <p className="mt-5 text-muted-foreground">
-              Real messages from customers after their cakes arrived. Use the arrows to read through
-              the latest feedback.
+              Real messages from customers after their cakes arrived. Tap the arrows to read more.
             </p>
             <ul className="mt-8 grid gap-3 text-sm text-muted-foreground sm:grid-cols-3">
               <li className="flex items-center gap-2">
@@ -210,56 +196,37 @@ function Index() {
         </div>
       </Section>
 
-      <Section tone="sand">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <Eyebrow>Signature bakes</Eyebrow>
-            <h2 className="mt-4 text-3xl md:text-4xl">Featured cakes</h2>
-          </div>
-          <Link to="/menu" className="border-b-2 border-gold pb-1 text-sm font-semibold">
-            View all cake designs
-          </Link>
-        </div>
-        {(isError || (!isPending && products.length === 0)) && (
-          <CatalogNotice
-            retry={() => void refetch()}
-            busy={isFetching}
-            cached={products.length > 0}
-            empty={!isError}
-          />
-        )}
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4" aria-busy={isPending}>
-          {isPending
-            ? Array.from({ length: 4 }).map((_, i) => <ProductCardSkeleton key={i} />)
-            : signature.map((p) => <ProductCard key={p.slug} product={p} />)}
-        </div>
-      </Section>
-
       <Section tone="cocoa">
-        <Eyebrow>Why order here</Eyebrow>
-        <div className="mt-8 grid gap-10 md:grid-cols-3">
+        <Eyebrow>Meet Ola</Eyebrow>
+        <h2 className="mt-4 max-w-3xl text-3xl md:text-4xl">
+          Hi, I&rsquo;m Ola of Wendy&rsquo;s Bakehouse.
+        </h2>
+        <p className="mt-5 max-w-[64ch] text-cocoa-foreground/75">
+          I bake custom buttercream cakes in Etobicoke. I am a certified food
+          handler, and every tier is real cake, with no Styrofoam. I love bringing your colours,
+          theme and message to life, especially for the little ones.
+        </p>
+        <div className="mt-10 grid gap-10 md:grid-cols-3">
           <div>
             <ShieldCheck className="h-6 w-6 text-gold" aria-hidden="true" />
-            <h3 className="mt-4 font-display text-2xl">Certified and careful</h3>
+            <h3 className="mt-4 font-display text-2xl">Certified food handler</h3>
             <p className="mt-3 text-cocoa-foreground/70">
-              Ontario Certified Food Handler. Everything is baked to order for your date — nothing
-              is pulled out of a freezer.
+              Everything is baked to order for your date. Our kitchen handles wheat, dairy, eggs and
+              nuts.
             </p>
           </div>
           <div>
             <Sparkles className="h-6 w-6 text-gold" aria-hidden="true" />
-            <h3 className="mt-4 font-display text-2xl">Your cake, itemised</h3>
+            <h3 className="mt-4 font-display text-2xl">Real cake in every tier</h3>
             <p className="mt-3 text-cocoa-foreground/70">
-              Start with one of nine cake bases, then see each topper, colour, finish and tier added
-              to the total before checkout.
+              No Styrofoam. Every tier is real cake, baked to order in Etobicoke.
             </p>
           </div>
           <div>
             <Clock className="h-6 w-6 text-gold" aria-hidden="true" />
-            <h3 className="mt-4 font-display text-2xl">Dates you can trust</h3>
+            <h3 className="mt-4 font-display text-2xl">Payment confirms your booking</h3>
             <p className="mt-3 text-cocoa-foreground/70">
-              Bookings run by the month with a fixed pickup window, so your slot is real and your
-              cake is ready when you arrive.
+              Pay 70% now or pay in full at checkout. Without payment, the cake is not made.
             </p>
           </div>
         </div>
